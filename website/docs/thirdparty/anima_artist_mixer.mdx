@@ -1,0 +1,182 @@
+---
+sidebar_label: "多画师混合 (Anima-Artist-Mixer)"
+authors:
+- landis
+---
+
+# 多画师混合：Anima-Artist-Mixer
+
+在前面[画风微调与LoRA挂载](../style_and_lora)一章中，我们已经学会了怎么用 `@画师名` 来调教 Anima 的画风。但很多从 SDXL / Illustrious / NovelAI 时代过来的老手，平时最喜欢干的一件事就是“搓画师串配方”——比如一口气往提示词里塞进三四个不同画师，想取 A 画师的厚涂光影、B 画师的五官眼型、再加上 C 画师的发丝细节。
+
+然而当你兴冲冲地在 Anima 的普通提示词框里直接写上 `@画师A, @画师B, @画师C` 时，往往会发现效果并不如人意：要么几个画师的风格在画面里拧成一团浆糊，要么某一位强势画师直接把其他人吃得渣都不剩，甚至连角色原本的肢体结构都跟着崩了。
+
+为什么会这样？
+当然，并不是说传统 SDXL / Illustrious 使用的 CLIP 文本编码器里各个词就完全独立——CLIP 本身同样是基于 Transformer 的上下文注意力机制，在 SDXL 里把多个画师串在一起同样会产生特征纠缠，也会改变画面构图。
+但是，**Anima 使用的是自回归解码器架构的 LLM（Qwen3 0.6B）加上一层高度非线性的 6 层 Transformer `LLMAdapter`**。相比传统 CLIP 编码器，LLM 对整段文本的上下文语境融合要深得多，再加上 `LLMAdapter` 会用 T5 目标序列去对整个 Qwen 隐藏状态做跨注意力重映射——当你把多个 `@画师` 直接写在同一个提示词句子里时，它们在文本编码与 Adapter 映射阶段就会发生比传统 CLIP 模型强烈得多的**提示词端画师特征干扰（Prompt-side artist interference）**，导致多个画风在进入扩散主模型之前就已经互相污染、模糊甚至破坏主体构图了。
+
+**[Anima-Artist-Mixer](https://github.com/An1X3R/Anima-Artist-Mixer)** 正是为了解决这个痛点而生的专属插件。
+
+### 它是怎么解决这个问题的？
+
+它的核心方法非常明确——既然把多个画师写在同一个句子里会在 LLM 和 Adapter 编码阶段互相干扰，那就**在编码阶段把它们彻底拆开，到模型端再做受控合成**：
+1. **独立切分与编码**：把你输入的画师链拆成一个个单独的画师，将每个画师分别与同一段基础正面提示词（`base_prompt`）配对，各自独立走一遍文本编码（`<artist>\n<base_prompt>`），同时单独编码一份完全不带画师的纯净基础提示词。
+2. **模型层正交/加权混合**：在模型推理阶段，通过**克隆模型补丁**（不会污染你原本加载的基础模型对象），在 **Adapter 投影出口（Post-Adapter 路径）** 或者 **每一层交叉注意力（Cross-Attention 路径）** 中，把各个画师的风格增量提取出来，融合到基础画面构图上！
+
+---
+
+## 安装方式
+
+这个插件是纯 Python 实现，**不需要安装任何额外的 `requirements.txt` 第三方库依赖**。
+
+直接在 `ComfyUI_windows_portable\ComfyUI\custom_nodes` 目录下打开终端（PowerShell），执行克隆命令即可：
+
+```powershell
+git clone https://github.com/An1X3R/Anima-Artist-Mixer.git
+```
+
+克隆完成后，使目录结构为 `ComfyUI/custom_nodes/Anima-Artist-Mixer/`，然后**重启 ComfyUI 并刷新浏览器页面**即可使用。
+
+---
+
+## 节点清单与真实名称
+
+根据项目源码 `anima_mixer/__init__.py`，该插件一共注册了 **6 个节点**（位于 `Anima/CrossAttn` 与 `Anima/Adapter` 分类下）：
+
+| 画布显示名称 (`DISPLAY_NAME`) | 内部注册类名 (`type`) | 分类路径 | 角色与核心用途 |
+| :--- | :--- | :--- | :--- |
+| **`Anima Artist Pack (Split + Encode)`** | `AnimaArtistPack` | `Anima/CrossAttn` | **1. 必选起点节点（拆分与编码）**：接收 `CLIP`、画师链文本 `artist_chain`（最多处理前 16 位画师）和基础正面提示词 `base_prompt`，打包输出 `ANIMA_PACK` |
+| **`Anima Artist Adapter Mixer (Experimental)`** | `AnimaArtistAdapterMixer` | `Anima/Adapter` | **2A. 推荐主力混合器（Post-Adapter 路径）**：在 LLMAdapter 出口边界做一次正交投影混合，无须逐层拦截 Attention（作者实测吞吐速度相比 Cross-Attn 路径最高可接近翻倍，视画师数与硬件而定） |
+| **`Anima Artist Cross-Attn (v26 fixed)`** | `AnimaArtistCrossAttn` | `Anima/CrossAttn` | **2B. 经典混合器（Cross-Attention 路径）**：拦截扩散模型的交叉注意力层（`cross_attn.forward`），在注意力输出端混合各画师特征（与 2A **二选一，不可串联**） |
+| **`Anima Artist Options (Advanced)`** | `AnimaArtistOptions` | `Anima/CrossAttn` | **3. 可选高级配置节点**：配置生效层范围、采样步数百分比、Anchor-Q 跨种子画风锚定等高级参数，输出 `ANIMA_OPTS` 和实际使用的锚点种子文本 `anchor_seeds_used` |
+| **`Anima Artist Structure Guard`** | `AnimaArtistStructureOptions` | `Anima/CrossAttn` | **4. 可选构图保护节点**（供 Cross-Attn 路径使用）：串联在 `Advanced Options` 之后，提供 `structure_preserve` 与 `delta_norm_cap` 抑制高强度画风导致的肢体构图崩坏 |
+| **`Anima Artist Style Balance`** | `AnimaArtistStyleBalance` | `Anima/CrossAttn` | **5. 可选风格均衡节点**（供 Cross-Attn 路径使用）：串联在 `Advanced Options` 之后，提供 `style_balance` 在应用用户权重前先平衡各画师的输出体量，减少换种子时某位画师突然喧宾夺主的漂移现象 |
+
+---
+
+## 怎么连线？两条混合路径详解
+
+在使用 `Anima-Artist-Mixer` 时，你将**不再需要用原版的正面 `CLIP文本编码` 节点**——因为 `Anima Artist Pack` 加上后面的混合器节点，会同时吐出打好画风补丁的 **`model`（模型）** 和已经编码好的 **`base_prompt`（正面条件 CONDITIONING）**！
+
+*(注：负面提示词依然保留原样，用普通的 `CLIP文本编码` 节点连到采样器的 `negative` 输入口即可。)*
+
+下面介绍插件提供的两条混合路径。**请注意：这两条路径是互相替代的方案，绝对不要在同一个模型上把 `Adapter Mixer` 和 `Cross-Attn` 串联起来一起用（否则画师会被重复注入两次甚至直接报错）！**
+
+### 路线 A（推荐首选）：Post-Adapter 混合路径 (`Anima Artist Adapter Mixer`)
+
+这是 26.8.1 版本引入并持续维护的主打路径。它不需要去给模型里的几十层交叉注意力逐层打补丁，而是在 `LLMAdapter` 将文本特征投射进模型的边界处，通过 T5 Token 对齐（`base_anchored`）一次性算完垂直于基础提示词方向的画风增量：
+$$\text{mixed} = \text{base} + \text{strength} \times \text{perpendicular}\!\left(\sum w_i \cdot \text{artist}_i - \text{base},\; \text{base}\right)$$
+
+根据项目作者在 README 中的测试说明，在当时的 Anima 测试条件下，这条路径在保持画面质量接近的同时，生图吞吐速度相比传统 Cross-Attn 路径接近翻倍——不过**实际提速幅度取决于你混合的画师数量、分辨率、采样器以及具体显卡硬件，并非所有环境下的固定倍数保证**。
+
+```mermaid
+flowchart LR
+    unet["加载扩散模型 (Anima)"] -- "MODEL" --> mixer["Anima Artist Adapter Mixer (Experimental)"]
+    clip["加载CLIP (Qwen)"] -- "CLIP" --> pack["Anima Artist Pack (Split + Encode)"]
+    clip -- "CLIP" --> neg["CLIP文本编码 (负面提示词)"]
+    pack -- "artist_pack (ANIMA_PACK)" --> mixer
+    opts["(可选) Anima Artist Options (Advanced)"] -. "advanced_options" .-> mixer
+    mixer -- "model (MODEL)" --> ksampler["K采样器 / f采"]
+    mixer -- "base_prompt (CONDITIONING)" --> ksampler
+    neg -- "CONDITIONING (负面)" --> ksampler
+```
+
+**推荐起步参数：**
+- `alignment_mode`：**`base_anchored`**（默认且强烈推荐。它会保留每位画师完整的 Qwen 源嵌入和各自的 T5 Token 序列，通过精确后缀匹配或 LCS 回退将基础提示词锚定对齐，不截断也不池化任何真实 Token；另一个 `shared_base_ids` 则是强制共用基础网格的旧 A/B 测试模式）。
+- `strength`：**`1.0`**（画风混合总强度，范围 `0.0 ~ 4.0`）。
+- `normalize_weights`：**`True`**（开启权重归一化）。
+- `apply_to_uncond`：**`False`**（保持关闭以维持稳定的 CFG 表现；且在 `base_anchored` 模式下负面分支本来就会保持原样）。
+
+---
+
+### 路线 B（经典兼容）：Cross-Attention 混合路径 (`Anima Artist Cross-Attn`)
+
+如果你想用传统的逐层交叉注意力混合，或者想配合 `Structure Guard` / `Style Balance` 做精细的层级实验，只需把中间的混合器节点换成 **`Anima Artist Cross-Attn (v26 fixed)`**：
+
+```mermaid
+flowchart LR
+    pack["Anima Artist Pack (Split + Encode)"] -- "artist_pack" --> ca["Anima Artist Cross-Attn (v26 fixed)"]
+    unet["加载扩散模型 (Anima)"] -- "MODEL" --> ca
+    opts["(可选) Anima Artist Options"] -.-> guard["(可选) Structure Guard / Style Balance"]
+    guard -. "advanced_options" .-> ca
+    ca -- "model" --> ksampler["K采样器 / f采"]
+    ca -- "base_prompt (接正面条件)" --> ksampler
+```
+
+**核心参数怎么选：**
+- **`combine_mode`（多画师合并模式）**：
+  - `output_avg`（**默认推荐**）：分别计算每位画师的注意力输出再按权重求平均，控制力最稳。
+  - `lowrank_avg`：使用低秩投影约束多画师增量，适合多画师冲突剧烈时进一步稳定画面。
+  - `concat`：在注意力计算前直接拼接画师条件，画师很多时速度较快，但控制力相对粗糙。
+- **`fusion_mode`（与基础构图的融合模式）**：
+  - `interpolate`（默认）：直接在线性插值方向上混合基础输出与画师输出。
+  - **`base_preserve`（强烈推荐在加强画风时使用）**：剔除画师增量中与基础构图平行的分量（只保留正交方向的变化），**能更好地保住原本的角色动作与画面构图**！
+- **`strength`（总强度）**：
+  - 使用 `interpolate` 时建议从 **`1.0`** 起步；
+  - 如果觉得画风不够浓郁，可以切换为 `fusion_mode = base_preserve`，然后把 `strength` 拉高到 **`1.2 ~ 1.8`**。
+
+---
+
+## 画师链（`artist_chain`）怎么写？两种权重语法的区别
+
+在起点节点 **`Anima Artist Pack`** 上，有两个多行文本框：
+- 下方的 **`base_prompt`**：填你的常规正面提示词（比如质量词、人数、角色、服饰动作描述，**这里面不要再塞想要分离混合的画师串了**）。
+- 上方的 **`artist_chain`**：专门填你要混合的画师名字，可以用**英文逗号 `,` 或换行**分隔。
+
+*(注：在 `artist_chain` 里，你写 `wlop` 或者带 `@` 的 `@wlop` 都可以，插件内部会自动补齐 Anima 所需的格式；如果画师名本身带括号，同样记得遵守我们在上一章讲的转义规则。)*
+
+更重要的是，`artist_chain` 支持**两种处于不同阶段的权重写法**，理解它们的差别能让你的调色盘精准得多：
+
+| 写法类型 | 语法格式示例 | 作用阶段与数学含义 |
+| :--- | :--- | :--- |
+| **1. CLIP 提示词端权重** | `(@krenz:0.8)` 或 `(wlop:1.2)` | 在送入文本编码器阶段生效（针对 Anima 而言作用于 `t5xxl_weights`）。正如我们在 `LoraTester` 审计报告中所验证的，由于 Adapter 的非线性特性，这种权重对最终画风增量的影响是非线性的 |
+| **2. 混合层线性注入权重（推荐调比例用）** | `1.2::sakimichan` 或 `sakimichan::1.2` | **在模型混合层（Attention 或 Post-Adapter）直接作为线性混合系数生效！** 支持写成 `权重::画师` 或 `画师::权重` |
+
+### 配合 `normalize_weights`（权重归一化）怎么算比例？
+
+当你在节点里保持默认的 **`normalize_weights = True`（开启归一化）** 时，用 `::` 写的数字代表的是**画师之间的相对配比**，而不是绝对放大倍数！
+
+举个例子，你在 `artist_chain` 里写：
+```text
+1::wlop, 2::sakimichan
+```
+- 当 `normalize_weights = True` 时：插件会把它们归一化为 **$1:2$ 的相对比例**（即 `wlop` 占 $1/3 \approx 0.33$，`sakimichan` 占 $2/3 \approx 0.67$，总和依然是 $1.0$），绝对不会把画面强度暴增到 3 倍把图烧糊！
+- 当你手动把 `normalize_weights` 关成 `False` 时：权重才会变成直接乘算的绝对倍率（注意：在 `Cross-Attn` 模式下如果关掉归一化且多画师绝对权重之和 $\ge 4.0$，节点会直接报错拦截，以防画面彻底崩毁）。
+
+---
+
+## 进阶玩法：用 Anchor-Q 锁死跨种子的画风稳定性
+
+很多人在混画师时会遇到一个苦恼：“我明明固定了 `1::画师A, 1::画师B`，为什么换一个采样种子（Seed），有时候画出来全是 A 的画风，换下一个种子又变成全是 B 的画风了？”
+
+为了解决不同随机种子导致的画风漂移，`Anima-Artist-Mixer` 在 **`Anima Artist Options (Advanced)`** 节点里提供了一项黑科技：**`artist_anchor_q`（Q-only Anchor，查询向量锚定）**。
+
+### 它是怎么工作的？
+1. 将 `Anima Artist Options (Advanced)` 连到 `Adapter Mixer`（或 `Cross-Attn`）的 `advanced_options` 输入口，并把 **`artist_anchor_q` 设为 `True`**。
+2. **探索模式（自动随机锚点）**：保持 `anchor_seed_list` 为空，节点会在每次运行时根据 `anchor_seeds_count`（默认 `1`）自动生成全新的随机参考锚点种子，并从右侧的 `anchor_seeds_used`（STRING 输出口，可连一个文本预览节点查看）吐出这次抽到了哪个锚点种子。
+3. **锁定复现模式（固定锚点）**：一旦你在某次跑图时发现“哎！这组锚点混出来的画风比例太完美了！”，就把 `anchor_seeds_used` 显示的数字抄下来，填进 **`anchor_seed_list`**（例如填 `42` 或多锚点平均 `12345,67890`）。
+   - 填好固定锚点种子后，哪怕你在后面的 `K采样器` 里随便换 `seed` 抽不同的角色姿势，画风参考锚点都会被死死锁住！
+   - 更爽的是，在 `Adapter Mixer` 下，你可以把 `anchor_refresh_mode` 设为 **`warm_cache`**（预热缓存，默认保留 `anchor_cache_points = 8` 个关键帧）。第一次完整跑图时它会花一点时间计算并把锚点轨迹缓存在 CPU 内存里；之后只要你不改提示词、分辨率和固定锚点种子，**后续换 KSampler 种子跑图时直接零成本复用缓存，不再需要额外跑锚点模型前向计算！**
+
+---
+
+## 使用局限与避坑清单（Caveats）
+
+虽然 `Anima-Artist-Mixer` 是目前 Anima 生态下玩多画师混合最强的工具，但在使用时请务必清楚它的客观物理边界：
+
+1. **仅限 Anima 模型推理使用**：
+   插件在启动补丁时会严格检查模型是否具备 Anima 专属的 `preprocess_text_embeds` 接口与块结构。**它不能用于 SDXL、Illustrious 等非 Anima 模型**，且仅用于推理生图（Inference only），不能用于模型训练。
+2. **多画师混合对构图与结构的客观影响**：
+   虽然项目 README 的 `Caveats` 中用“不能像 SDXL 画师串那样无损（lossless）”来做对比，但从生图原理上说，**即便在 SDXL 中混合多个画师，同样会改变画面构图与角色造型，并不存在真正意义上“对构图完全零影响的画风混合”**。而在 Anima 中，由于 Qwen 编码器和 `LLMAdapter` 的非线性更强，无论在 Cross-Attention 还是 Post-Adapter 层混合画师，都不可避免地会对构图或物体结构产生连带影响。本插件的目标不是实现所谓的“绝对无损”，而是把画风强度与结构稳定度之间的权衡（Trade-off）变成可以用 `base_preserve`、`strength`、`Structure Guard` 精确控制和调试的参数。
+3. **两条混合器绝对不能串联**：
+   再强调一次：`Anima Artist Adapter Mixer` 和 `Anima Artist Cross-Attn` 是平行的替代方案，**切勿在同一个模型链路上前后串接这两个节点**。
+4. **`warm_cache` 的系统内存（RAM）占用提醒**：
+   如果你在 `Adapter Mixer` 中开启了 `artist_anchor_q = True` 且将 `anchor_refresh_mode` 设为 `warm_cache`，在 $1024$ 级别分辨率下缓存 8 个全层关键帧可能会占用**数 GiB 的系统运行内存（CPU RAM）**。如果电脑内存吃紧，建议保持默认的 `once` 模式，或者调小 `anchor_cache_points`、设置有限的 `anchor_deep_layer_threshold`。该缓存仅在当前会话有效，重启 ComfyUI 后会自动清空。
+5. **版本更新后的节点刷新**：
+   如果你将来通过 `git pull` 更新了该插件后，发现旧工作流突然构图崩坏或参数错位，请把旧工作流里的 `Anima Artist Options (Advanced)` 节点删掉重新建一个，让 ComfyUI 刷新它的控件映射顺序。
+
+---
+
+## 参考链接
+
+- Anima-Artist-Mixer 官方仓库：[https://github.com/An1X3R/Anima-Artist-Mixer](https://github.com/An1X3R/Anima-Artist-Mixer)
+- ComfyUI LoRA Tester 中的画师线性度与路由审计报告：[https://github.com/PhasetransCrystal/LoraTester/blob/main/audit/anima_artist_linearity.md](https://github.com/PhasetransCrystal/LoraTester/blob/main/audit/anima_artist_linearity.md)

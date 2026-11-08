@@ -1,0 +1,197 @@
+---
+sidebar_label: "XY画风测试器 (LoraTester)"
+authors:
+- landis
+---
+
+# XY画风测试器：ComfyUI LoRA Tester
+
+上一章我们提到，当你手里攒了好几个画风 LoRA、十几串 `@画师` Tag，或者想测试同一个风格在不同提示词、不同随机种子（Seed）、甚至不同采样参数下的表现时，靠手动改数字一张张跑再自己拿修图软件拼表，效率实在是太低了。
+
+**[ComfyUI LoRA Tester](https://github.com/PhasetransCrystal/LoraTester)** 就是专门为了解决“画风与参数横向对比”而开发的第三方节点包。它不仅内置了支持中文的双语界面（`locales`），直接针对 Anima 的 `@画师` 语法做了原生适配，还能无缝联动我们在前面和下一篇提到的 **`f采`（Anima Flow Corrective Sampler）** 与 **[Anima-Artist-Mixer](anima_artist_mixer)**。
+
+它的核心设计思路非常清爽：**采样器节点直接接收基础的 `MODEL / CLIP / VAE / LATENT`，在节点内部一次性包揽“提示词编码、LoRA/画师挂载、循环采样、VAE 解码和带标注对比图拼接”的全过程。**
+
+---
+
+## 安装方式
+
+请参考我们在[第三方节点管理与安装](../custom_nodes)中学到的标准流程，使用 `git clone` 克隆仓库，并用便携版自带的 `python_embeded` 安装依赖（该项目依赖 `numpy` 与 `Pillow` 处理图像排版合成）。
+
+在 `ComfyUI_windows_portable\ComfyUI\custom_nodes` 目录下打开终端（PowerShell），依次执行：
+
+```powershell
+git clone https://github.com/PhasetransCrystal/LoraTester.git
+..\..\python_embeded\python.exe -s -m pip install -r .\LoraTester\requirements.txt
+```
+
+*(注：仓库 README 中展示的 `Mon-Landis/LoraTester` 与 `PhasetransCrystal/LoraTester` 为同一项目地址；若使用非便携版环境，请使用实际运行 ComfyUI 的 Python 执行 `python -m pip install -r ComfyUI/custom_nodes/LoraTester/requirements.txt`。)*
+
+安装或更新完成后，**必须重启 ComfyUI 后端并按 `F5` 刷新浏览器页面**，以确保其前端动态控件（`web`）与简体中文语言包（`locales`）正常加载。
+
+---
+
+## 核心节点全景表
+
+由于该插件自带了完整的官方简体中文翻译，你在英文或中文界面的 ComfyUI 里看到的节点显示名称可能不同。为了方便大家在节点面板里快速检索，下面按分类列出所有节点的**中/英文显示名称**、**内部注册类名（`type`）**以及核心用途：
+
+### 1. 核心采样器与样式节点
+
+| 分类路径 | 中文显示名称 | 英文显示名称 | 内部类名 (`type`) | 核心用途 |
+| :--- | :--- | :--- | :--- | :--- |
+| `Lora Tester/XY` | **`XY 测试采样器`** | `XY Test Sampler` | `LoraTesterXYSampler` | **最常用的通用主力采样器**。接收任意两条 `XY_AXIS`（X 轴与 Y 轴）做笛卡尔积采样，同时输出带标注拼接图 `comparison_sheet` 与原始图片序列 `raw_images` |
+| `Lora Tester/XY` | **`AnimaFlow XY 测试器`** | `AnimaFlow XY Test Sampler` | `LoraTesterAnimaFlowXYSampler` | **独立的 f采 专用 XY 采样入口**。调用已安装的 [Comfyui-anima-sampler](https://github.com/KeithZ117/Comfyui-anima-sampler) 执行每个测试格 |
+| `Lora Tester` | **`风格组件测试器`** | `Style Component Tester` | `LoraTesterSampler` | **专用的 1~3 个 LoRA/画师权重与混合测试器**。自动按 25%/50%/75%/100% 四档梯度生成单轴与两两/三混对比图 |
+| `Lora Tester` | **`LoRA 测试器样式`** | `LoRA Tester Style` | `LoraTesterStyle` | 当采样器 `color_mode` 选为 `custom` 时接入，自定义对比图的背景图、配色、字号、边框与间距 |
+
+### 2. 轴合成与预览节点 (`Lora Tester/XY/Axis`)
+
+| 中文显示名称 | 英文显示名称 | 内部类名 (`type`) | 核心用途 |
+| :--- | :--- | :--- | :--- |
+| **`轴合成器`** | `Axis Composer` | `LoraTesterAxisComposer` | 通用转换入口：将提示词列表、风格组合/列表、种子列表或已有轴统一转换为方向无关的 `XY_AXIS` |
+| **`轴内容预览`** | `Axis Content Preview` | `LoraTesterAxisPreview` | 在不加载模型、不跑图的情况下，把任意 `XY_AXIS` 展开为树状可读文本（`├─` / `└─`）供检查，同时原样透传 `axis` 与格式化文本 `text` |
+| **`AnimaFlow 参数轴`** | `AnimaFlow Parameter Axis` | `LoraTesterAnimaFlowParameterAxis` | 将 `flow_solver`、`flow_schedule`、`flow_shift` 等 f采 基础或高级参数构造成测试轴 |
+
+### 3. 风格与画师构建节点 (`Lora Tester/XY/Style` & `Artist Tags`)
+
+| 中文显示名称 | 英文显示名称 | 内部类名 (`type`) | 核心用途 |
+| :--- | :--- | :--- | :--- |
+| **`风格组合配置`** | `StyleStack` | `LoraStack` | 配置最多 16 个同时生效的 LoRA 文件或画师 Tag 项，输出单个 `StyleStack`（内部类型标识为 `LORA_STACK`） |
+| **`画师 Tag-文本解析`** | `Artist Tag Text Parser` | `ArtistTagTextParser` | 将形如 `@wlop, (@ask \(askzy\):0.55)` 的画师串文本直接解析为一个 `StyleStack` |
+| **`画师替换`** | `Artist Tag Replacer` | `ArtistTagReplacer` | 在 `StyleStack` 中精确匹配指定画师名，将其替换为另一个画师或 LoRA（支持直接`替换`权重或按原权重乘`倍率`） |
+| **`风格组合平铺`** | `StyleStack Flattener` | `LoraStackFlattener` | 将包含多个元素的单个 `StyleStack` 拆成独立单项的列表（支持`继承`、`归一化`、`双行`三种权重模式，可选在首位保留原始组合） |
+| **`风格组合拆分`** | `StyleStack Splitter` | `LoraStackSplitter` | 生成一个 `StyleStack` 的全部非空排列子组合（单项、两两组合直到完整组合） |
+| **`风格组合列表`** | `StyleStack Lister` | `LoraStackLister` | 按顺序把最多 16 个独立的 `StyleStack` 汇总合并成一个列表 `StyleStackList`（`LORA_STACK_LIST`） |
+| **`提取风格组合` / `设置风格组合`** | `Extract StyleStack` / `Set StyleStack` | `StyleStackExtract` / `StyleStackSet` | 按索引从列表中提取单项，或在指定位置前/后插入、替换（**注意：索引从 `0` 开始，`-1` 定位末项，`-2` 定位首项**，非 Python 常规负索引） |
+| **`风格组合命名` / `风格组合列表命名`** | `StyleStack Name` / `StyleStackList Name` | `LoraStackName` / `LoraStackListName` | 自定义轴上显示的组合名字（列表命名支持 `{i}` 索引占位符与反斜杠转义） |
+| **`风格组合 Anima 混合强度`** | `StyleStack Anima Mixer Strength` | `LoraStackMixerStrength` | 为单个组合独立指定最高优先级的 Anima Artist Mixer 混合强度（`0~4`） |
+| **`风格轴`** | `Style Axis` | `LoraTesterLoraStackAxis` | 将 `StyleStackList` 直接转换为带 `BASE` 对照分组和底部来源表的 `XY_AXIS` |
+| **`画师 Tag 模板`** | `Artist Tag Template` | `ArtistTagTemplate` | 手动覆盖默认权重（`{tag}`）和加权（`{tag}` + `{weight}`）的画师语法模板 |
+| **`Anima Artist Mixer 配置`** | `Anima Artist Mixer Configuration` | `AnimaArtistMixerConfig` | 配置多画师测试格调用外部 Anima Artist Adapter Mixer 时的强度、对齐方式与 `ANIMA_OPTS` 高级选项 |
+
+### 4. 提示词与种子轴节点 (`Prompt` & `Seed`)
+
+| 中文显示名称 | 英文显示名称 | 内部类名 (`type`) | 核心用途 |
+| :--- | :--- | :--- | :--- |
+| **`多提示词输入`** | `Multi Prompt Input` | `LoraTesterMultiPromptInput` | 通过数量滑块动态展开最多 16 个独立输入框，构造结构化提示词列表 |
+| **`全局提示词追加`** | `Global Prompt Append` | `LoraTesterGlobalPromptAppend` | 为列表里所有提示词统一前置（`before`）或后置（`after`）追加共用词，并提供专门的 `独立画师 Tag` 输入栏 |
+| **`提示词组命名`** | `Prompt List Name` | `LoraTesterPromptListName` | 按多行文本（第一行对应 `index=0`）为每条提示词设置行/列短标签（留空恢复 `P01`、`P02`） |
+| **`提示词轴`** | `Prompt Axis` | `LoraTesterPromptAxis` | 将提示词列表转换为 `XY_AXIS` |
+| **`种子列表 / 随机种子生成`** | `Seed List / Random Seeds` | `LoraTesterSeedList` | 手动输入逗号/空格/换行分隔的种子列表，或根据生成器种子确定性生成指定数量的随机种子 |
+| **`种子轴`** | `Seed Axis` | `LoraTesterSeedAxis` | 将种子列表转换为 `XY_AXIS` |
+
+*(注：`Lora Tester/Deprecated` 分类下的旧节点 `风格组合测试器 / Style Combination Tester` 仅用于兼容老工作流，新建工作流请一律使用上面的通用 `XY 测试采样器`。)*
+
+---
+
+## 怎么连线？三种最常用的实战工作流
+
+### 玩法一：通用 XY 矩阵测试（提示词 × 种子 / 画风 × 提示词）
+
+这是日常出现频率最高的主力用法。在 `LoraTester` 中，所有的轴构造节点（无论是 `Prompt Axis`、`Style Axis`、`Seed Axis` 还是通用的 `Axis Composer`）吐出来的输出口都叫 **`axis`（类型为 `XY_AXIS`）**。
+
+**轴本身是不绑定 X 或 Y 方向的！** 你把哪条轴插进采样器的 `x_axis`，它就横着排成“列”；插进 `y_axis`，它就竖着排成“行”。
+
+#### 典型连线 1：多提示词（Y 轴） × 多画风（X 轴）横向评测
+当你写好了 3 组不同动作/场景的提示词，想横向对比 5 位画师（或 5 个 LoRA）谁画得最好看时：
+
+```mermaid
+flowchart LR
+    subgraph 构造X轴：画风列
+        S1["画师 Tag-文本解析 / 风格组合配置"] --> S2["风格组合平铺 / 风格组合列表"]
+        S2 --> S3["风格轴 (Style Axis)"]
+    end
+
+    subgraph 构造Y轴：提示词行
+        P1["多提示词输入"] --> P2["全局提示词追加 (统一加质量词)"]
+        P2 --> P3["提示词轴 (Prompt Axis)"]
+    end
+
+    Base["基础模型 MODEL / CLIP / VAE / 空白Latent"] --> XY["XY 测试采样器 (XY Test Sampler)"]
+    S3 -- "axis → x_axis" --> XY
+    P3 -- "axis → y_axis" --> XY
+    XY --> Out1["预览/保存图像 (接 XY 对比图 comparison_sheet)"]
+    XY --> Out2["预览/保存图像 (可选：接 原始图片序列 raw_images)"]
+```
+
+- **怎么快速拆开一串画师逐个对比？**
+  你只需要放一个 **`画师 Tag-文本解析`** 节点，在里面填上 `@wlop, @nnn yryr, (@ask \(askzy\):0.8)`，然后把它的输出连给 **`风格组合平铺`（`StyleStack Flattener`）**。
+  - 如果默认关闭 `加入原始组合`，它会直接把这 3 个画师拆成 3 列独立测试；
+  - 如果打开 `加入原始组合`，它会在第 1 列先跑一张 3 人混合的效果，后面再紧跟 3 列各自单跑的效果！
+  - 此外，`风格轴` 上的 `包含 BASE 基线`（`include_base`）默认开启，它会自动在最左边单独留出一列不加任何画风的 `BASE` 原图，并与后面的测试列留出明显的视觉间隔，方便你一眼看出画风到底改了哪里。
+
+#### 典型连线 2：接入 `f采` 进行专属采样测试（`AnimaFlow XY 测试器`）
+如果你已经按照上一章安装了 [Comfyui-anima-sampler](https://github.com/KeithZ117/Comfyui-anima-sampler)，你可以直接用 **`AnimaFlow XY 测试器`** 替换掉普通的 `XY 测试采样器`：
+- 它完美复用上面所有的 `XY_AXIS`（提示词轴、风格轴、种子轴），并且自带 `flow_solver`、`flow_schedule`、`flow_shift`、`cfg_mode` 控件，还可以直接连上外部的 `Anima Flow Settings` 节点。
+- 如果你想专门对比不同 Flow 参数（比如对比 `flow_euler` 和 `flow_unipc2_x0`，或者对比 `flow_shift` 填 `3` 和 `5` 的区别），只需拉出一个 **`AnimaFlow 参数轴`**，选好参数名并按行/逗号填好候选值，插进 `x_axis` 或 `y_axis` 即可！
+
+---
+
+### 玩法二：专用 1~3 LoRA 梯度与混合测试（`风格组件测试器`）
+
+如果你不想搭 XY 轴，只是刚下载了 1 到 3 个 LoRA（或者想测试 1~3 个画师），想快速看看它们各自在不同权重梯度下、以及互相混合时的化学反应，直接拖出一个 **`风格组件测试器`（`Style Component Tester`）** 就够了。
+
+这个节点不需要外接任何轴节点，直接在面板上把 `lora_count`（测试项数量）设为 `1`、`2` 或 `3`：
+- 每一项可以设置 `min_strength`（最低权重，默认 `0.0`）和 `max_strength`（最高权重，默认 `1.0`）。
+- 节点会自动按照 **`0.25 / 0.5 / 0.75 / 1.0`** 四档倍率计算实际测试权重：
+  $$\text{actual} = \text{min\_strength} + (\text{max\_strength} - \text{min\_strength}) \times \text{multiplier}$$
+- **如果你想在某个槽位里测画师 Tag 而不是 LoRA 文件怎么办？**
+  点开 `lora_a_name`（LoRA 文件下拉框），在列表里直接选择特殊的内置选项（画师 Tag 模式），然后在下面的 `trigger`（触发词框）里填入画师名即可！
+
+它会根据你选择的测试项数量，自动排版出一张非常直观的技术风对比大图：
+
+| 测试项数量 (`lora_count`) | 实际执行的唯一采样次数 | 最终画布格数与包含内容 |
+| :---: | :---: | :--- |
+| **`1`** | **5 次** | 共 **5 格**：1 张 `BASE`（0 权重基线） + A 的 4 档权重梯度 |
+| **`2`** | **25 次** | 共 **25 格**：1 张 `BASE` + A/B 各自 4 档单轴 + A×B 的 $4\times4=16$ 格两两混合矩阵 |
+| **`3`** | **69 次** | 共 **73 个画布位置**（部分单轴图片自动复用，不重复跑图）：包含 `BASE`、A/B/C 单轴、AB/AC/BC 三个两两混合区，以及中央 8 张 A+B+C 三混图 |
+
+---
+
+## 对 Anima 画师 Tag 与 Mixer 的智能路由机制
+
+为什么我们特别推荐在 Anima 里用这个测试器？因为它内部专门为 Anima 写了一套非常严谨的画师识别与路由逻辑：
+
+1. **自动识别底模语法**：
+   在未外接 `画师 Tag 模板` 节点时，插件会自动读取 ComfyUI 已解析的模型配置（而非单纯看文件名）：
+   - 当识别到当前是 **Anima** 底模时，画师模式项会自动格式化为 `@画师名`（权重为 1 时）或 `(@画师名:权重)`（权重不为 1 时）。
+   - 当识别到其他普通 Danbooru 模型时，则自动使用不带 `@` 的 `画师名` / `(画师名:权重)`。
+2. **明确区分“普通提示词”与“独立画师链”**：
+   请注意：**只有通过画师模式槽位、`画师 Tag-文本解析` 节点，或者采样器/全局追加节点上的 `独立画师 Tag`（`independent_artist_tags`）专门填入的画师，才会进入画师处理链！**
+   如果你自己在普通正面提示词框或 LoRA 触发词里手写了 `@xxx`，插件会乖乖把它留在基础提示词文本里原样不动，绝不会自作聪明地把它抽走。
+3. **可选无缝接入 Anima-Artist-Mixer**：
+   当同时满足以下 4 个条件时：① 底模是 Anima、② 当前测试格里**至少包含 2 个显式画师项**、③ 你已经安装了 `Anima-Artist-Mixer` 插件、④ 采样器上的 `使用 Anima Artist Mixer` 开关开启（且强度 $>0$），该测试格就会自动走外部 Mixer 的 `Anima Artist Adapter Mixer` 通道进行正交混合，并在生成的对比图对应格子上打上标记！
+   如果当前格子只有 1 个画师、或者你还没装 Mixer 插件，它就会安全地使用原生提示词编码，**缺少外部 Mixer 绝不会导致本插件报错无法运行**。
+
+---
+
+## 输出结果说明与使用局限（避坑必看）
+
+### 1. 两个图像输出口分别是什么？
+
+在 `XY 测试采样器` 和 `AnimaFlow XY 测试器` 右侧，你会看到两个蓝色的 `IMAGE` 输出口：
+1. **`XY 对比图`（`comparison_sheet`）**：
+   这是已经帮你把所有格子拼好、画上行列坐标标题、并在底部附上完整代号来源表（例如 `A` 对应哪个 LoRA 文件或画师、用了什么种子和附加说明 `NOTES`）的最终大图。你可以调整 `color_mode` 切换黑底白字（`black`）、白底黑字（`white`）或接入自定义样式。
+2. **`原始图片序列`（`raw_images`）**：
+   有时候你在对比图里看中了第 2 行第 3 列那张图，想直接拿到它不带任何边框和文字的水印原图——这时候只要从 `raw_images` 拉一条线连到 `保存图像` 或 `预览图像` 即可！它是一个形状为 `[N, H, W, C]` 的标准 ComfyUI 图像批次，严格按照**行优先顺序 `(y, x)`** 排列（即先排完第 1 行的所有列，再排第 2 行），不受对比图分组间距或样式的影响。
+
+### 2. 限制与排错注意事项
+
+在搭建大型测试矩阵时，请留意以下几个硬性边界，避免踩坑：
+
+- **输入 Latent 的批次大小（`batch_size`）必须为 `1`**：
+  因为测试器自己要在内部跑几十张图并拼成巨型画布，你连进去的 `空Latent图像` 节点里的 `批次大小` 必须保持为 `1`，如果大于 1 会直接被拦截报错。
+- **X 轴与 Y 轴不能同时修改同一个参数**：
+  每条轴最多支持 **64 个条目**。如果 X 轴和 Y 轴都是种子轴（或者都改提示词、都改 `cfg`），采样器会在加载模型前直接拒绝执行并提示参数冲突。如果不确定自己拼出来的复杂轴里到底装了什么，可以先连一个 **`轴内容预览`（`Axis Content Preview`）** 节点单独运行一下，它不加载模型就能秒出树状文本帮你检查。
+- **注意内存占用与 `150 MP` 画布像素上限**：
+  假设你用 $1024\times1536$ 的分辨率跑一个 $8\times8=64$ 格的矩阵，不仅要跑 64 次采样，生成的 `raw_images` 批次和最终拼接大图还会占用可观的 CPU 内存（RAM）。為了防止不小心填太大直接把电脑内存撑爆，采样器有一个默认值为 **`150.0`（即 1.5 亿像素，150 Megapixels）** 的 `最大画布（百万像素）`（`max_canvas_megapixels`）安全阈值。当矩阵规模较大时，建议先适当调小测试用的单图 Latent 尺寸或减少轴条目数，确有需要再手动调高该上限。
+- **AnimaFlow XY 测试器的严格依赖检查**：
+  如果你使用了专门的 `AnimaFlow XY 测试器`，但电脑里其实没装 [Comfyui-anima-sampler](https://github.com/KeithZ117/Comfyui-anima-sampler)，节点会显示红色依赖提示并阻止运行，**绝对不会悄悄回退成普通 KSampler 糊弄你**（以保证测试结果的严谨性）。同时，原生 KSampler 的 `sampler_name` / `scheduler` 也不能和 Flow 专用参数轴混接。
+
+---
+
+## 参考链接
+
+- ComfyUI LoRA Tester 项目仓库：[https://github.com/PhasetransCrystal/LoraTester](https://github.com/PhasetransCrystal/LoraTester)
+- ComfyUI Anima Flow Corrective Sampler（f采依赖）：[https://github.com/KeithZ117/Comfyui-anima-sampler](https://github.com/KeithZ117/Comfyui-anima-sampler)
+- Anima-Artist-Mixer（可选多画师混合依赖）：[https://github.com/An1X3R/Anima-Artist-Mixer](https://github.com/An1X3R/Anima-Artist-Mixer)
