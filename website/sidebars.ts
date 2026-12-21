@@ -5,27 +5,42 @@ import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
 const sidebars: SidebarsConfig = {
   // Keep the learning path explicit so new files do not change its order.
   tutorialSidebar: [
-    {type: 'doc', id: 'intro', label: '序'},
-    {type: 'doc', id: 'install', label: '安装'},
-    {type: 'doc', id: 'first_workflow', label: '第一个工作流'},
-    {type: 'doc', id: 'custom_nodes', label: '第三方节点管理与安装'},
-    {type: 'doc', id: 'style_and_lora', label: '画风微调与LoRA挂载'},
     {
       type: 'category',
-      label: '第三方节点与工具篇',
+      label: '基础',
+      customProps: {sectionId: 'basics'},
       collapsed: false,
+      items: ['intro', 'install', 'first_workflow', 'custom_nodes'],
+    },
+    {
+      type: 'category',
+      label: '模型',
+      customProps: {sectionId: 'models'},
+      collapsed: true,
       items: [
-        {type: 'doc', id: 'thirdparty/lora_tester', label: 'XY画风测试器 (LoraTester)'},
-        {type: 'doc', id: 'thirdparty/anima_artist_mixer', label: '多画师混合 (Anima-Artist-Mixer)'},
+        {
+          type: 'category',
+          label: 'Anima',
+          link: {type: 'doc', id: 'model/anima/index'},
+          customProps: {modelId: 'anima'},
+          collapsed: false,
+          items: ['style_and_lora', 'thirdparty/anima_artist_mixer'],
+        },
       ],
     },
     {
       type: 'category',
-      label: '理论篇',
-      collapsed: false,
-      items: [
-        {type: 'doc', id: 'theory/generation_basics', label: '生图基本原理'},
-      ],
+      label: '理论',
+      customProps: {sectionId: 'tools'},
+      collapsed: true,
+      items: ['theory/generation_basics', 'theory/terms'],
+    },
+    {
+      type: 'category',
+      label: '其它工具',
+      customProps: {sectionId: 'tools'},
+      collapsed: true,
+      items: ['thirdparty/lora_tester'],
     },
   ],
 };

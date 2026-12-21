@@ -1,0 +1,327 @@
+.navbar {
+  background: var(--ifm-navbar-background-color);
+  border-bottom: 1px solid var(--anima-art-rule);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--anima-art-accent) 5%, transparent);
+  backdrop-filter: blur(10px);
+  isolation: isolate;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.navbar::before {
+  background: var(--anima-blue);
+  content: "";
+  height: 2px;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.navbar__brand {
+  gap: 0.65rem;
+}
+
+.navbar__logo {
+  height: 2rem;
+  width: 2rem;
+  background: transparent;
+  padding: 0.15rem;
+}
+
+.navbar__title {
+  color: var(--anima-ink);
+  font-family: var(--ifm-heading-font-family);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.navbar__link {
+  position: relative;
+  color: var(--anima-ink-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.navbar__link:hover,
+.navbar__link:focus-visible {
+  color: var(--anima-interactive);
+}
+
+.navbar__link--active {
+  color: var(--anima-selected);
+}
+
+.navbar__link--active:hover,
+.navbar__link--active:focus-visible {
+  color: var(--anima-interactive);
+}
+
+.navbar__link--active::after {
+  background: var(--anima-selected);
+  bottom: 0;
+  content: "";
+  height: 2px;
+  left: 0.75rem;
+  position: absolute;
+  right: 0.75rem;
+}
+
+/* Use the official GitHub mark as the visual signal while keeping the
+ * accessible link name in the DOM. */
+.navbar__items--right > a.githubNavLink {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.45rem;
+}
+
+.navbar__items--right > a.githubNavLink::before {
+  background: currentColor;
+  content: "";
+  display: inline-block;
+  flex: 0 0 1.1rem;
+  height: 1.1rem;
+  mask: url('/img/github-mark.svg') center / contain no-repeat;
+  width: 1.1rem;
+}
+
+.navbar__items--right > a.githubNavLink svg {
+  display: none;
+}
+
+.navbar__logo img {
+  border-radius: var(--anima-radius);
+}
+
+.navbar__inner {
+  margin-inline: 0;
+  max-width: none;
+  width: 100%;
+}
+
+.navbar__toggle {
+  border: 1px solid var(--anima-line);
+  border-radius: var(--anima-radius);
+  min-height: 36px;
+  min-width: 36px;
+}
+
+.navbar__toggle:hover,
+.navbar__toggle:focus-visible,
+.navbar [class*="toggleButton"]:hover,
+.navbar [class*="toggleButton"]:focus-visible {
+  background: var(--ifm-hover-overlay);
+  color: var(--anima-interactive);
+}
+
+.navbar a:focus-visible, .navbar button:focus-visible { outline-offset: 2px; }
+
+/* Lite hero ink (heroThemeSwitch.ts) lends the navbar a local data-theme
+ * during a run; the local value must win over the document one. */
+[data-theme='dark'] .navbar:not(:where([data-hero-ink][data-theme='light']))::before,
+.navbar[data-hero-ink][data-theme='dark']::before {
+  background: var(--anima-red);
+}
+
+/* The navbar fill is 94% opaque; during the ink the document behind it still
+ * has the old paper, so the bar would settle a shade off when the global flip
+ * lands. The inked bar lays its fill over the target paper itself. */
+.navbar[data-hero-ink][data-theme] {
+  background:
+    linear-gradient(var(--ifm-navbar-background-color) 0 0),
+    var(--anima-paper);
+}
+
+.navbar[data-hero-ink][data-theme='dark'] {
+  box-shadow: 0 14px 34px var(--anima-shadow);
+}
+
+@media screen and (max-width: 996px) {
+  /* Keep the compact navbar useful: global pages stay one tap away while
+   * GitHub and the theme control remain visible beside the brand. */
+  .navbar {
+    backdrop-filter: none;
+  }
+
+  .navbar__items--right {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 0.15rem;
+    margin-left: auto;
+  }
+
+  .navbar__items--right > .navbar__item {
+    display: flex;
+    padding: 0.25rem;
+  }
+
+  .navbar__items--right > .navbar__item > .navbar__link {
+    font-size: 0.68rem;
+    padding-inline: 0.25rem;
+  }
+
+  .navbar__items--right [class*="colorModeToggle"] {
+    display: flex;
+  }
+
+  .navbar-sidebar {
+    bottom: 0;
+    height: calc(100vh - var(--ifm-navbar-height));
+    max-height: calc(100vh - var(--ifm-navbar-height));
+    overflow: hidden;
+    top: var(--ifm-navbar-height);
+    z-index: 200;
+  }
+
+  .navbar-sidebar__backdrop {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    top: var(--ifm-navbar-height);
+    z-index: 199;
+  }
+
+  .navbar-sidebar__brand {
+    display: none;
+  }
+
+  .navbar-sidebar__items {
+    height: 100%;
+    /* Docusaurus slides the two panels horizontally. Clipping this flex
+     * track hides the secondary docs panel after that translation. */
+    overflow: visible;
+    position: relative;
+  }
+
+  .navbar-sidebar__item {
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+  }
+
+  .navbar-sidebar .toggle_vylO,
+  .navbar-sidebar a[href^="https://github.com/"] {
+    display: none;
+  }
+
+  .navbar-sidebar__item:nth-child(2) {
+    background: var(--ifm-navbar-background-color);
+    isolation: isolate;
+    overflow-y: auto;
+    position: relative;
+    scrollbar-gutter: stable;
+    z-index: 2;
+  }
+
+  .navbar-sidebar__item:nth-child(2) > .menu__list {
+    position: relative;
+    z-index: 1;
+  }
+
+  .navbar__link--active::after {
+    display: none;
+  }
+
+  .navbar-sidebar, .navbar-sidebar__item { background: var(--anima-art-surface); }
+  .navbar-sidebar__brand { border-bottom: 1px solid var(--anima-art-rule); box-shadow: none; }
+  .navbar-sidebar .menu__link { min-height: 40px; }
+}
+
+@media screen and (max-width: 640px) {
+  .navbar__title {
+    font-size: 0.82rem;
+  }
+
+  .navbar__items--right > a.githubNavLink {
+    font-size: 0;
+    gap: 0;
+    min-width: 2.15rem;
+  }
+
+  .navbar__items--right > a.githubNavLink::before {
+    align-items: center;
+    background: currentColor;
+    content: "";
+    display: inline-block;
+    height: 1.35rem;
+    justify-content: center;
+    mask: url('/img/github-mark.svg') center / contain no-repeat;
+    width: 1.35rem;
+  }
+}
+
+.footer {
+  border-top: 1px solid var(--anima-art-rule);
+  box-shadow: inset 0 5px 0 color-mix(in srgb, var(--anima-art-accent) 6%, transparent);
+  color: var(--anima-surface-strong);
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+
+.footer::before {
+  content: "";
+  position: absolute;
+  background: repeating-linear-gradient(90deg, var(--anima-art-accent) 0 1px, transparent 1px 12px);
+  border: 0;
+  border-radius: 0;
+  height: 8px;
+  opacity: 0.3;
+  right: 3%;
+  top: 0;
+  transform: none;
+  width: 25%;
+}
+
+.footer > * {
+  position: relative;
+  z-index: 1;
+}
+
+.footer__title {
+  color: var(--anima-blue-bright);
+  font-family: var(--ifm-heading-font-family);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.footer__link-item,
+.footer__copyright {
+  color: var(--anima-gray);
+  font-size: 0.82rem;
+}
+
+.footer__link-item:hover {
+  color: var(--anima-interactive-bright);
+}
+
+[data-theme='light'] .footer {
+  background: var(--anima-surface-strong);
+  color: var(--anima-ink);
+}
+
+[data-theme='light'] .footer__title {
+  color: var(--anima-blue);
+}
+
+[data-theme='light'] .footer__link-item,
+[data-theme='light'] .footer__copyright {
+  color: var(--anima-ink-soft);
+}
+
+[data-theme='light'] .footer__link-item:hover {
+  color: var(--anima-blue);
+}
+
+[data-theme='dark'] .footer {
+  background: #0c0e12;
+  border-top-color: var(--anima-red);
+}
+
+[data-theme='dark'] .footer__title {
+  color: var(--anima-red-bright);
+}

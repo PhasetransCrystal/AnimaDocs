@@ -70,7 +70,6 @@ const config: Config = {
           customCss: [
             './node_modules/katex/dist/katex.min.css',
             './src/css/custom.css',
-            './src/css/art-adapters.css',
           ],
         },
       } satisfies Preset.Options,
@@ -129,8 +128,8 @@ const config: Config = {
           title: '内容索引',
           items: [
             {
-              label: 'Anima 原理',
-              to: '/docs/theory/anima',
+              label: '生图基本原理',
+              to: '/docs/theory/generation_basics',
             },
             {
               label: '实践记录',

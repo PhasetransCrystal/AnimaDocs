@@ -6,133 +6,182 @@ authors:
 
 # 第三方节点管理与安装
 
-在上一章跑通第一个标准文生图工作流的时候，你可能注意到我们在讲采样器参数时提过一嘴：“其实存在为 Anima 专门设计的更好的采样器节点，但属于第三方节点，这里暂时不用。”
+在上一章跑通第一个标准文生图工作流的时候，我们在讲采样器参数时提过一嘴：
 
-这也是 ComfyUI 最核心的魅力之一——原版只提供一套最扎实的基础积木，而整个开源社区每天都在往里面造各种花里胡哨（或者极其好用）的新车间。想用专属采样器、想自动拼接几十张画风测试对比图、想在多画师混合时互不打架，都离不开安装**第三方自定义节点（Custom Nodes）**。
+> “其实存在为 Anima 专门设计的更好的采样器节点，但属于第三方节点，这里暂时不用。”
 
-这一章我们就来把“怎么给 ComfyUI 装插件、怎么管插件、拿到别人的工作流报红缺失节点了怎么找回”一次性讲明白。
+作为工作流的核心构成，“节点”这一功能是实现各项功能的基础。
+很显然，作为一款开源项目，社区自然也可以根据各自的需求设计大量自定义的节点，也不乏一些极其极其极其有效的工具。
 
-## 前置基础：Git 与 GitHub 是什么
+自定义节点能帮助你快速实现一些通过基础工作流不好实现的功能，
+例如对多种画风与参数配置的比较测试，快速的构图与画风管理，甚至自动调用llm生成提示词，这些都可以通过**第三方自定义节点**实现。
+
+因此，这一章让我们来讲讲如何安装自定义插件，以及碰到别人工作流里有的缺失的插件要如何快速找到对应的内容。开始吧。
+
+## 前置基础
 
 只要你开始接触本地部署的开源 AI 工具，就绝对绕不开 `Git` 和 `GitHub`。
 
-用人话简单概括一下：
-- **`Git`** 是一套安装在你电脑上的**版本控制工具**。程序员写代码经常要改来改去，Git 就像游戏的“存档管理器”，能记录每一次修改，还能随时把远端服务器上的最新存档同步到你本地。
-- **`GitHub`** 则是全球最大的**代码托管网站**（可以理解为云端存档大厅）。绝大多数 ComfyUI 本体和第三方节点作者，都是把项目放在 GitHub 上公开维护的。
+简单来说：
+- `Git`是一套安装在你电脑上的**版本控制工具**。程序员写代码经常要改来改去，Git 就像游戏的“存档管理器”，能记录每一次修改，还能随时把远端服务器上的最新存档同步到你本地。
+- `GitHub`则是全球最大的**代码托管网站**（用来存储与共享各种项目开源代码）。ComfyUI 本体和绝大多数第三方节点作者，都是把项目放在 GitHub 上公开维护的。
 
-所以我们在安装第三方节点时，最标准的动作其实就是用本地的 `Git` 工具，去 `GitHub` 上把作者的项目仓库下载下来。
+所以我们在安装第三方节点时，有两种方案，使用cui提供的节点管理器下载，
+或是用本地的 `Git` 工具，去 `GitHub` 上把作者的项目仓库下载下来。
 
-### 安装 Git
+如果你电脑上还没装过 Git，请先前往 Git 官网下载 Windows 安装包：[https://git-scm.com/download/win](https://git-scm.com/download/win)
+（下载 `Standalone Installer` 64-bit 版本即可）。
 
-如果你电脑上还没装过 Git，请先前往 Git 官网下载 Windows 安装包：[https://git-scm.com/download/win](https://git-scm.com/download/win)（下载 `Standalone Installer` 64-bit 版本即可）。
-
-安装过程中一路默认 `Next` 基本就行（ComfyUI-Manager 官方教程中建议在终端选项步保持或勾选 `Use Windows' default console window`）。安装完成后，你可以在任意文件夹空白处右键，或者打开命令行窗口输入 `git --version`，只要能正常打印出版本号，就说明 Git 已经就位了。
+安装过程中一路默认 `Next` 基本就行（ComfyUI-Manager 官方教程中建议在终端选项步保持或勾选 `Use Windows' default console window`）。
+安装完成后，你可以在任意文件夹空白处右键，或者打开命令行窗口（`Win + R`输入`cmd`）
+输入 `git --version`，只要能正常打印出版本号，就说明 Git 已经就位了。
 
 ### 项目下载（Clone）与拉取更新（Pull）
 
-在 GitHub 项目页面上，点击绿色的 `<> Code` 按钮，你会看到两种把项目搞到本地的方式：一个是复制网址用 `git clone` 下载，另一个是直接点击 `Download ZIP` 下载压缩包。
+在 GitHub 项目页面上，点击绿色的 `<> Code` 按钮，你会看到两种把项目搞到本地的方式：
+一个是复制网址用 `git clone` 下载，另一个是直接点击 `Download ZIP` 下载压缩包。
 
-虽然看着都是把文件拿下来，但在 ComfyUI 里，**强烈建议养成使用 `git clone` 的习惯，尽量不要用 `Download ZIP`**：
+**强烈建议养成使用 `git clone` 的习惯，尽量不要用 `Download ZIP`**，特别是你需要便捷的更新和维护时：
 
-1. **文件夹名字带尾巴**：直接下载 ZIP 解压出来的文件夹，名字末尾通常会多出一个分支名（比如变成 `ComfyUI-Manager-main`），甚至有时候解压软件还会帮你套娃出一层 `ComfyUI-Manager-main/ComfyUI-Manager-main`。这种路径会让很多插件识别异常，或者导致管理器以为你没装过而重复安装。
-2. **丢失版本记录（无法一键更新）**：ZIP 压缩包里不包含隐藏的 `.git` 存档目录。这意味着它变成了一堆“死文件”——以后作者修复了 Bug 或者加了新节点，你没法在管理器里点一下更新，也没法用命令拉取更新，只能删掉重下。
+1. 文件夹名字：直接下载 ZIP 解压出来的文件夹，名字末尾通常会多出一个分支名（比如变成 `ComfyUI-Manager-main`），
+甚至有时候解压软件还会帮你套娃出一层 `ComfyUI-Manager-main/ComfyUI-Manager-main`。
+这种路径会让很多插件识别异常，或者导致管理器以为你没装过而重复安装。
+2. 丢失版本记录（无法一键更新）：git拉取时会包含隐藏的 `.git` 存档目录，这个文件记录了拉取的原始信息，
+在github上内容更新后，我们可以便捷地更新版本，避免一系列项目源找不到，更新后要删旧版和改名，以及依赖缺失等问题。
 
-而在命令行里，我们最常用的只有两条命令：
+这分别对应两条命令行指令：
 
 - **首次下载项目（克隆 / Clone）**：
-  在放插件的总目录（即 `ComfyUI/custom_nodes`）下打开终端，执行：
-  ```powershell
-  git clone <项目的GitHub网址>
+在放插件的总目录（即 `ComfyUI/custom_nodes`）下打开终端，执行：
+```powershell
+git clone <项目提供的git连接>
   ```
-  Git 会自动在当前目录下创建一个同名文件夹，把代码连同版本记录一起完整拉下来。
+Git 会自动在当前目录下创建一个同名文件夹，把代码连同版本记录一起完整拉下来。
 
 - **更新已有项目（拉取 / Pull）**：
-  当某个插件有更新时，**注意要先进入该插件自己的文件夹内**（比如 `ComfyUI/custom_nodes/某个插件文件夹`），再执行：
-  ```powershell
-  git pull
+当某个插件有更新时，**注意要先进入该插件自己的文件夹内**（比如 `ComfyUI/custom_nodes/某个插件文件夹`），再执行：
+```powershell
+git pull
   ```
-  它就会自动比对云端仓库，只把作者新改的部分同步到你本地。
+它就会自动比对云端仓库，只把作者新改的部分同步到你本地。
 
----
+> 注意：git不是对github专门设计的，其拉取核心是其设计的一套专门的通信协议（`Git Wire Protocol`），
+> 其它同样支持该协议的软件和远程仓库都可以实现一致的功能。
 
 ## 安装 ComfyUI-Manager（节点管理器）
 
-既然知道了怎么用 Git 装插件，我们第一个要装的“插件之母”就是 **ComfyUI-Manager**。装上它之后，后续绝大多数第三方节点都可以直接在网页界面里点按钮搜索安装，同时它还能帮我们扫描工作流里缺失的节点。
+既然知道了怎么用 Git 装插件，我们第一个要装的就是 **ComfyUI-Manager**。
+装上它之后，后续绝大多数第三方节点都可以直接在网页界面里点按钮搜索安装，同时它还能帮我们扫描工作流里缺失的节点。
 
 :::warning[动手前先确认：不要重复启用两套 Manager！]
 随着 ComfyUI 官方演进，现在 Manager 存在两种形态，**动手前请先根据你使用的版本确认，切勿两套混装或重复启用**：
 
 1. **桌面版（ComfyUI Desktop）与新版内置模式**：
-   如果你安装的是官网左侧的桌面版客户端，或者在较新的 ComfyUI 本体（v0.3.76+ 引入了原生的 `--enable-manager` 启动参数与 `manager_requirements.txt` 机制）中已经通过启动参数启用了内置 Manager，那么界面上已经自带管理器了，**不需要再往 `custom_nodes` 里手动 clone 一份**。
+如果你安装的是官网左侧的桌面版客户端，或者在较新的 ComfyUI 本体
+（v0.3.76+ 引入了原生的 `--enable-manager` 启动参数与 `manager_requirements.txt` 机制）中已经通过启动参数启用了内置 Manager，
+那么界面上已经自带管理器了，**不需要再往 `custom_nodes` 里手动 clone 一份**。
 2. **Windows 便携版（Portable）传统插件方式（本教程主线）**：
-   如果你跟着上一章下载的是 GitHub 上的 Windows 便携版压缩包，默认双击 `run_nvidia_gpu.bat` 启动时是**没有**启用内置管理器的。下面我们就以最经典、最通用的从 Git 仓库安装 `ComfyUI-Manager` 到 `custom_nodes` 为主线进行演示。
+如果你跟着上一章下载的是 GitHub 上的 Windows 便携版压缩包，默认双击 `run_nvidia_gpu.bat` 启动时是**没有**启用内置管理器的。
+此时就需要从 Git 仓库安装 `ComfyUI-Manager` 到 `custom_nodes` 。
+
 :::
 
-### 主线方法：从 Git 仓库克隆安装
-
-1. 打开你解压出来的 ComfyUI 便携版根目录，顺着路径点进去，找到 **`ComfyUI_windows_portable\ComfyUI\custom_nodes`** 文件夹。
+1. 打开你解压出来的 ComfyUI 便携版根目录，顺着路径点进去，找到`ComfyUI_windows_portable\ComfyUI\custom_nodes`文件夹。
 2. 在这个文件夹的地址栏里直接输入 `powershell`（或者 `cmd`）然后回车，也可以在文件夹空白处按住 `Shift` + 右键，选择“在此处打开 PowerShell 窗口 / 在终端中打开”。
 3. 确认命令行前面的路径确实停在 `...\ComfyUI\custom_nodes` 后，输入以下克隆命令并回车（参考 [ComfyUI-Manager 官方文档](https://github.com/Comfy-Org/ComfyUI-Manager#installation)）：
+   ```powershell
+   git clone https://github.com/ltdrdata/ComfyUI-Manager comfyui-manager
+   ```
+   *(注：`ltdrdata/ComfyUI-Manager` 与 `Comfy-Org/ComfyUI-Manager` 指向同一个官方仓库，命令末尾的 `comfyui-manager` 是指定克隆出来的标准文件夹名称。)*
 
-```powershell
-git clone https://github.com/ltdrdata/ComfyUI-Manager comfyui-manager
-```
+   等待进度条跑完，你会看到 `custom_nodes` 下多出了一个 `comfyui-manager` 文件夹，
+   点进去能直接看到 `__init__.py`、`requirements.txt` 等文件（注意不要套娃成两层文件夹）。
 
-*(注：`ltdrdata/ComfyUI-Manager` 与 `Comfy-Org/ComfyUI-Manager` 指向同一个官方仓库，命令末尾的 `comfyui-manager` 是指定克隆出来的标准文件夹名称。)*
+4. **安装 `ComfyUI-Manager` 的 Python 依赖**：保持终端路径仍然停在 **`ComfyUI_windows_portable\ComfyUI\custom_nodes`** 目录下，
+   直接复制并执行以下命令，用便携版自带的 Python 把 Manager 所需的依赖库装好：
 
-等待进度条跑完，你会看到 `custom_nodes` 下多出了一个 `comfyui-manager` 文件夹，点进去能直接看到 `__init__.py`、`requirements.txt` 等文件（千万不要套娃成两层文件夹）。
-
-4. **安装 `ComfyUI-Manager` 的 Python 依赖**：保持终端路径仍然停在 **`ComfyUI_windows_portable\ComfyUI\custom_nodes`** 目录下，直接复制并执行以下命令，用便携版自带的 Python 把 Manager 所需的依赖库装好：
-
-```powershell
-..\..\python_embeded\python.exe -s -m pip install -r .\comfyui-manager\requirements.txt
-```
+   ```powershell
+   ..\..\python_embeded\python.exe -s -m pip install -r .\comfyui-manager\requirements.txt
+   ```
 
 :::tip[便携版专用脚本与内置激活方式（备选了解）]
 除了手动敲 `git clone`，官方还提供了另外两种针对不同习惯的方案，知道有这回事即可：
 
-- **便携版一键批处理脚本**：在 [ComfyUI-Manager 仓库](https://github.com/Comfy-Org/ComfyUI-Manager) 中提供了 [install-manager-for-portable-version.bat](https://github.com/ltdrdata/ComfyUI-Manager/raw/main/scripts/install-manager-for-portable-version.bat)（右键链接选“另存为”），把它放到 `ComfyUI_windows_portable` 根目录下双击运行，效果和手动 clone + 安装依赖是一样的。
-- **新版 ComfyUI 本体内置 `--enable-manager` 激活**：在较新版本的 ComfyUI 中，本体源码提供了 `--enable-manager`（以及切换旧版界面的 `--enable-manager-legacy-ui`）启动参数。如果使用这种方式，需要先在 **`ComfyUI_windows_portable` 便携版根目录**（即与 `run_nvidia_gpu.bat`、`python_embeded` 同级的目录）下打开终端，用便携版内嵌 Python 安装本体目录下的 `manager_requirements.txt`：
+- **便携版一键批处理脚本**：在 [ComfyUI-Manager 仓库](https://github.com/Comfy-Org/ComfyUI-Manager) 中提供了 [install-manager-for-portable-version.bat](https://github.com/ltdrdata/ComfyUI-Manager/raw/main/scripts/install-manager-for-portable-version.bat)（右键链接选“另存为”），
+  把它放到 `ComfyUI_windows_portable` 根目录下双击运行，效果和手动 clone + 安装依赖是一样的。
+- **新版 ComfyUI 本体内置 `--enable-manager` 激活**：在较新版本的 ComfyUI 中，本体源码提供了 `--enable-manager`（以及切换旧版界面的 `--enable-manager-legacy-ui`）启动参数。
+  如果使用这种方式，需要先在 **`ComfyUI_windows_portable` 便携版根目录**（即与 `run_nvidia_gpu.bat`、`python_embeded` 同级的目录）下打开终端，
+  用便携版内嵌 Python 安装本体目录下的 `manager_requirements.txt`：
   ```powershell
   .\python_embeded\python.exe -s -m pip install -r .\ComfyUI\manager_requirements.txt
   ```
-  然后在启动 `.bat` 文件的启动命令末尾加上 `--enable-manager`。**注意：用上面 `custom_nodes` 克隆方式装好后，就不要再去加这个参数装第二遍了。**
+  然后在启动 `.bat` 文件的启动命令末尾加上 `--enable-manager`。
+
+**注意：用上面 `custom_nodes` 克隆方式装好后，就不要再去用这个方式安装第二遍了。**
 :::
 
 ---
 
+完成上述内容后，你将在你的界面右上角看到这样的内容，这说明你已经完成了安装：
+
+<div style={{ textAlign: 'center' }}>
+    <img
+        src="/img/docs/custom_nodes/img1.png"
+        alt="节点管理器"
+        style={{ width: '70%', height: 'auto' }}
+    />
+</div>
+
+* 注意这里右上角可能相比你的界面多出了一些内容，这是我本机其它自定义节点提供的，没有是正常的。
+* 同样，我们也可以在这里看出，自定义节点并不是只能提供节点。它还能提供给cui本体的各项功能。
+
 ## Python 依赖安装与生效检查
 
-很多新手自己用 `git clone` 装完别的第三方节点后，最常遇到的疑惑就是：“明明文件夹已经放进 `custom_nodes` 了，为什么打开 ComfyUI 还是找不到节点？”
+用 `git clone` 装完别的第三方节点后，有可能碰到一个问题： `custom_nodes` 内已有文件夹了，为什么打开 ComfyUI 还是找不到节点？
 
 这里有两个核心环节：**安装 Python 依赖（`requirements.txt`）** 与 **重启刷新检查日志**。
 
-### 便携版如何正确安装 requirements.txt
+> 注：如果上面那一步已经看到了可以打开的自定义节点管理器，大概就是已经装好了，这一节看一眼就行。
 
-很多复杂的第三方节点除了自己的代码外，还需要额外调用一些 Python 第三方库（通常写在插件文件夹下的 `requirements.txt` 里）。如果你是通过 ComfyUI-Manager 界面点按钮安装的，管理器会自动帮你跑依赖安装；但如果你是自己手动 `git clone` 下来的新插件，往往需要手动装一下依赖。
+### 安装依赖库
 
-:::danger[重要铁律：便携版必须使用 `python_embeded`，严禁直接敲 `pip install`！]
+很多复杂的第三方节点除了自己的代码外，还需要额外调用一些 Python 第三方库（通常写在插件文件夹下的 `requirements.txt` 里）。
+如果你是通过 ComfyUI-Manager 界面点按钮安装的，管理器会自动帮你跑依赖安装；但如果你是自己手动 `git clone` 下来的新插件，有时会需要手动装一下依赖。
+
+:::danger[便携版需要调用cui的独立python进行安装]
 Windows 便携版为了不污染你的电脑环境，自带了一个完全独立的内置 Python（就在根目录的 `python_embeded` 文件夹里）。
 
-如果你在命令行里直接敲 `pip install -r requirements.txt` 或者 `python -m pip ...`，系统调用的是你电脑全局安装的 Python，装完的库全跑到外面去了，ComfyUI 的内置环境根本看不见！
+如果你在命令行里直接敲 `pip install -r requirements.txt` 或者 `python -m pip ...`，
+系统将调用你电脑的全局 Python，装完的库会进入电脑全局python库，ComfyUI 的内置环境无法找到，将导致对应的自定义节点仍然无法正常运行！
 :::
 
-在 `ComfyUI_windows_portable\ComfyUI\custom_nodes` 目录下，为某个插件（以 `某个插件文件夹` 为例）安装依赖的标准命令是：
+在 `ComfyUI_windows_portable\ComfyUI\custom_nodes` 目录下，为某个插件（以 `my_node` 为例）安装依赖的标准命令是：
 
 ```powershell
-..\..\python_embeded\python.exe -s -m pip install -r .\某个插件文件夹\requirements.txt
+..\..\python_embeded\python.exe -s -m pip install -r .\my_node\requirements.txt
 ```
 
-这里 `..\..\python_embeded\python.exe` 就是向上退两层找到便携版自带的 Python 解释器，`-s` 参数则是告诉它忽略你电脑系统里的用户全局站点包目录，干干净净地把依赖装进便携版内部。
+这里 `..\..\python_embeded\python.exe` 是向上退两层找到便携版自带的 Python 解释器，
+`-s` 参数则是告诉它忽略你电脑系统里的用户全局站点包目录，干干净净地把依赖装进便携版内部。
+
+这一行为等价于在`ComfyUI_windows_portable`文件夹路径下执行
+
+```powershell
+.\python_embeded\python.exe -s -m pip install -r .ComfyUI\custom_nodes\my_node\requirements.txt
+```
 
 ### 重启、刷新与控制台日志排错
 
 不管是刚装好 `ComfyUI-Manager` 还是装了任何新的第三方节点，**都必须走完以下两步才能真正生效**：
 
-1. **重启 ComfyUI 后端**：把那个黑色的命令行窗口关掉，重新双击 `run_nvidia_gpu.bat`（或者在装好 Manager 后点击 Manager 菜单里的 `Restart` 按钮）。
-2. **刷新浏览器前端页面**：等待黑框重新加载完毕后，回到已打开的浏览器页面按 `F5` 刷新（或者点击界面上的刷新按钮）。因为很多插件带有前端网页脚本（比如 `web` 目录或翻译文件 `locales`），不刷新浏览器是不会加载新界面的。
+1. **重启 ComfyUI 后端**：把那个黑色的命令行窗口关掉，
+   重新双击 `run_nvidia_gpu.bat`（或者在装好 Manager 后点击 Manager 菜单里的 `Restart` 按钮）。
+2. **刷新浏览器前端页面**：等待黑框重新加载完毕后，浏览器页面应该会自动弹出新的comfyui界面窗口。
+   也可以按 `F5` 刷新（或者点击界面上的刷新按钮）当前窗口。很多插件带有前端网页脚本，不刷新浏览器是不会加载新界面的。
 
-**怎么确认自定义节点到底有没有生效？看黑色控制台窗口的启动日志！**
+
+:::tip[验证自定义节点加载]
+怎么确认自定义节点到底有没有生效？看黑色控制台窗口的启动日志！
 
 在 ComfyUI 启动过程中，黑框里会打印一段专门的统计信息：
 
@@ -142,17 +191,29 @@ Import times for custom nodes:
    0.5 seconds: ...\ComfyUI\custom_nodes\comfyui-manager
 ```
 
-- **正常加载**：如果插件路径前面正常显示了秒数，说明后端已经成功导入了该模块。接下来可以回到刷新后的浏览器画布，双击空白处（或打开左侧节点面板）**直接搜索该插件注册的真实节点名称**，能搜出来并拖到画布上，就说明节点已经完整注册生效了。
+- **正常加载**：如果插件路径前面正常显示了秒数，说明后端已经成功导入了该模块。接下来可以回到刷新后的浏览器画布，双击空白处（或打开左侧节点面板）直接搜索该插件注册的真实节点名称，能搜出来并拖到画布上，就说明节点已经完整注册生效了。
 - **导入失败**：如果某一行后面跟了刺眼的 **`(IMPORT FAILED)`**（或者在上方预启动阶段显示 `(PRESTARTUP FAILED)`），就说明这个插件加载失败了。这时候往上看紧挨着它的报错堆栈（Traceback），常见的失败原因包括：
-  1. **缺少 Python 依赖库**：报错末尾出现 `ModuleNotFoundError: No module named 'xxx'`，说明还没用上面的 `python_embeded` 命令给它装好 `requirements.txt` 依赖，或者安装过程中网络中断了。
-  2. **ComfyUI 本体或依赖库版本/API 不兼容**：报错出现 `ImportError: cannot import name 'xxx'` 或 `AttributeError`，通常是该插件依赖了新版 ComfyUI 才有的内部接口（需运行 `update\update_comfyui.bat` 更新本体），或者是老旧弃用插件调用了早已移除的旧接口。
-  3. **目录结构放错**：比如把 ZIP 解压成了套娃目录，或者把散装文件直接丢在了 `custom_nodes` 根目录下。
+1. **缺少 Python 依赖库**：报错末尾出现 `ModuleNotFoundError: No module named 'xxx'`，说明还没用上面的 `python_embeded` 命令给它装好 `requirements.txt` 依赖，或者安装过程中网络中断了。
+2. **ComfyUI 本体或依赖库版本/API 不兼容**：报错出现 `ImportError: cannot import name 'xxx'` 或 `AttributeError`，通常是该插件依赖了新版 ComfyUI 才有的内部接口（需运行 `update\update_comfyui.bat` 更新本体），或者是老旧弃用插件调用了早已移除的旧接口。
+3. **目录结构放错**：比如把 ZIP 解压成了套娃目录，或者把散装文件直接丢在了 `custom_nodes` 根目录下。
+
+:::
 
 ---
 
 ## 管理器的使用与权限评级（安全级别）
 
-重启并刷新浏览器后，你会在顶栏（或菜单栏）看到一个 **`Manager`** 按钮。点开它，就是 `ComfyUI-Manager` 的主控台了。
+如上图所示，正确安装管理器后，你将看到这个蓝色的 **`Manager`** 按钮。点开它，就是 `ComfyUI-Manager` 的主控台了。
+
+:::tip[右边的几个按钮]
+从左到右，四个按钮分别是`推荐的第三方节点` `从缓存中卸载模型` `清除模型和节点缓存` `分享`。
+
+一般只会用到中间两个按钮，特别是如果你使用了多种不同模型的时候。
+
+模型在被使用时会被加载进内存/显存，这需要一些时间，也就是每次打开cui第一张图都要等一段时间的原因；而后，它们会被存储在内存/显存内，提高生图速度。
+多种模型缓存堆积会导致模型由于内存/显存冲顶引发跨内存读写显著降低速度，此时释放一些不被用到的其它模型可能会有所帮助；
+但如果引发跨读的原因是您的设备无法容纳模型本身加载带来的占用，这一功能没有帮助，请考虑[使用量化版模型](./theory/terms.mdx#量化)。
+:::
 
 几个最常用的按钮一目了然：
 - **`Install Custom Nodes`（安装自定义节点）**：打开节点商店列表，可以直接搜索插件名字点击 `Install` 安装，或者对已安装的插件点 `Update` / `Disable` / `Uninstall`。
@@ -213,11 +274,11 @@ allow_git_url_install = true
 新手排错时最容易把两种“报错变红”混为一谈，其实它们完全是两码事：
 
 1. **节点缺失（Missing Nodes）**：
-   - **发生时机**：**刚把工作流拖进画布时**就会立刻弹窗报错，且该节点本身直接变成红色的占位框（或者显示 `Undefined`）。
-   - **原因**：你的 `custom_nodes` 里根本没装这个节点所属的第三方插件包，ComfyUI 不认识这个车间是什么。
+- **发生时机**：**刚把工作流拖进画布时**就会立刻弹窗报错，且该节点本身直接变成红色的占位框（或者显示 `Undefined`）。
+- **原因**：你的 `custom_nodes` 里根本没装这个节点所属的第三方插件包，ComfyUI 不认识这个车间是什么。
 2. **模型缺失（Missing Models / Value not in list）**：
-   - **发生时机**：工作流拖进来时所有节点都是好好的，但在**点击“运行（Queue Prompt）”时**，某个加载器节点（如 `加载扩散模型`、`LoRA加载器`）外框变红并中断运行，报错写着 `Value not in list: lora_name: 'xxx.safetensors' not in [...]`。
-   - **原因**：节点本身你已经有了（甚至就是官方自带节点），只是工作流原作者用的那个 `.safetensors` 模型文件你电脑的 `models/` 目录下没有，或者放在了不同的子文件夹里。这时候在下拉框里换成你自己的模型文件就行，去 Manager 里搜节点是搜不到的！
+- **发生时机**：工作流拖进来时所有节点都是好好的，但在**点击“运行（Queue Prompt）”时**，某个加载器节点（如 `加载扩散模型`、`LoRA加载器`）外框变红并中断运行，报错写着 `Value not in list: lora_name: 'xxx.safetensors' not in [...]`。
+- **原因**：节点本身你已经有了（甚至就是官方自带节点），只是工作流原作者用的那个 `.safetensors` 模型文件你电脑的 `models/` 目录下没有，或者放在了不同的子文件夹里。这时候在下拉框里换成你自己的模型文件就行，去 Manager 里搜节点是搜不到的！
 
 ### 第二步：常规找回与未收录节点的“破案”技巧
 
@@ -230,34 +291,34 @@ allow_git_url_install = true
 直接用记事本（或 VS Code 等文本编辑器）打开那个 `.json` 工作流文件（如果是带工作流的 `.png` 图片，可以在 ComfyUI 里先点保存/导出工作流为 `.json`），按 `Ctrl + F` 搜索节点上看到的文字或节点 ID。在这里你要认识 ComfyUI 的两种 JSON 结构：
 
 1. **普通工作流 JSON（Save 保存的画布格式）**：
-   在 `"nodes"` 数组里找到对应的节点对象，看它的 **`"type"`** 字段，以及 `"properties"` 里的 **`"Node name for S&R"`**：
-   ```json
-   {
-     "id": 12,
-     "type": "AnimaFlowCorrectiveSampler",
-     "title": "f采（作者自己改的标题）",
-     "properties": {
-       "Node name for S&R": "AnimaFlowCorrectiveSampler",
-       "cnr_id": "comfyui-anima-sampler"
-     }
-   }
+在 `"nodes"` 数组里找到对应的节点对象，看它的 **`"type"`** 字段，以及 `"properties"` 里的 **`"Node name for S&R"`**：
+```json
+{
+  "id": 12,
+  "type": "AnimaFlowCorrectiveSampler",
+  "title": "f采（作者自己改的标题）",
+  "properties": {
+    "Node name for S&R": "AnimaFlowCorrectiveSampler",
+    "cnr_id": "comfyui-anima-sampler"
+  }
+}
    ```
-   你看，不管画布上的显示标题 `"title"` 被作者改成了什么花名，**`"type"` 字段永远记录着它在 Python 代码里注册的真实节点类名（`NODE_CLASS_MAPPINGS` 的键名）**！如果带了 `"cnr_id"` 或 `"aux_id"`，甚至直接把仓库名都卖给你了。
+你看，不管画布上的显示标题 `"title"` 被作者改成了什么花名，**`"type"` 字段永远记录着它在 Python 代码里注册的真实节点类名（`NODE_CLASS_MAPPINGS` 的键名）**！如果带了 `"cnr_id"` 或 `"aux_id"`，甚至直接把仓库名都卖给你了。
 2. **API 格式工作流 JSON（Save (API Format) 导出的格式）**：
-   这种格式没有画布坐标，顶层是一个以节点编号为键的完整 JSON 对象，每个节点内部的真实类型字段叫做 **`"class_type"`**（以下为最小合法 JSON 示例）：
-   ```json
-   {
-     "12": {
-       "inputs": {
-         "steps": 30,
-         "cfg": 5.0
-       },
-       "class_type": "AnimaFlowCorrectiveSampler",
-       "_meta": {
-         "title": "Anima Flow Corrective Sampler"
-       }
-     }
-   }
+这种格式没有画布坐标，顶层是一个以节点编号为键的完整 JSON 对象，每个节点内部的真实类型字段叫做 **`"class_type"`**（以下为最小合法 JSON 示例）：
+```json
+{
+  "12": {
+    "inputs": {
+      "steps": 30,
+      "cfg": 5.0
+    },
+    "class_type": "AnimaFlowCorrectiveSampler",
+    "_meta": {
+      "title": "Anima Flow Corrective Sampler"
+    }
+  }
+}
    ```
 
 拿到 `"type"` 或 `"class_type"` 里的真实英文类名后，直接去 GitHub 搜索框搜这个精确类名，一抓一个准！
@@ -271,7 +332,7 @@ allow_git_url_install = true
 - **项目仓库**：[https://github.com/KeithZ117/Comfyui-anima-sampler](https://github.com/KeithZ117/Comfyui-anima-sampler)
 - **项目定位**：专为 Anima / Cosmos 架构的 Rectified-Flow（矫正流，简称 RF / Flow）图像模型编写的第三方采样器插件。它把官方 Anima Diffusers 管线的 `FlowMatchEulerDiscreteScheduler` 线性偏移调度以及 `FlowUniPC`、`PC3` 等预测-校正求解器搬进了 ComfyUI，相比原版通用 KSampler，在提示词结构遵循度、空间关系和细节保留上表现更稳（这也是大家简称它为“f采”的原因）。
 - **包含的真实节点**：
-  根据该项目源码 `anima_sampler/nodes.py` 中的注册信息，它一共提供两个节点：
+根据该项目源码 `anima_sampler/nodes.py` 中的注册信息，它一共提供两个节点：
 
 | 真实内部类名 (`type` / `class_type`) | 画布默认显示名称 (`DISPLAY_NAME`) | 作用说明 |
 | :--- | :--- | :--- |

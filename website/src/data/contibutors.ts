@@ -4,7 +4,7 @@ export const contributors :Record<string, Contributor> = {
     "landis": {
         name: "疯疯癫癫兰某人",
         github: "Mon-Landis",
-        describe: "项目发起者，负责编写教程(和殴打gpt制作前端)"
+        describe: "项目发起者，负责编写教程(和殴打AI制作前端)"
     },
     "qianxi": {
         name: "浅析",

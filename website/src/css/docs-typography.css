@@ -1,0 +1,213 @@
+.theme-doc-markdown h1 {
+  border-bottom: 1px solid var(--anima-art-rule);
+  color: var(--anima-ink);
+  line-height: 1.2;
+  text-wrap: pretty;
+  font-size: clamp(2.25rem, 3.7vw, 3.25rem);
+  font-weight: 650;
+  letter-spacing: 0;
+  padding-bottom: 1.1rem;
+  position: relative;
+}
+
+[data-theme='dark'] .theme-doc-markdown h1 {
+  border-bottom-color: var(--anima-red);
+}
+
+.theme-doc-markdown h1::before {
+  background: linear-gradient(90deg, var(--anima-art-accent) 0 66%, transparent 66% 73%, var(--anima-gold) 73% 83%, transparent 83% 90%, var(--anima-line-strong) 90%);
+  height: 4px;
+  content: "";
+  left: 0;
+  position: absolute;
+  top: -0.85rem;
+  width: 4.5rem;
+}
+
+.theme-doc-markdown h1::after {
+  background: var(--anima-art-accent);
+  bottom: -1px;
+  content: '';
+  height: 3px;
+  left: 0;
+  position: absolute;
+  width: 4.5rem;
+}
+
+.theme-doc-markdown > header:first-child {
+  padding-top: clamp(1.25rem, 2.5vw, 3rem);
+  background: linear-gradient(120deg, transparent 65%, color-mix(in srgb, var(--anima-art-accent) 5%, transparent) 65% 66%, transparent 66% 72%, color-mix(in srgb, var(--anima-art-accent) 4%, transparent) 72% 100%);
+  isolation: isolate;
+  position: relative;
+}
+.theme-doc-markdown > header:first-child::before {
+  background:
+    linear-gradient(color-mix(in srgb, var(--anima-art-accent) 55%, transparent), color-mix(in srgb, var(--anima-art-accent) 55%, transparent)) center 30% / 11px 1px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--anima-art-accent) 55%, transparent), color-mix(in srgb, var(--anima-art-accent) 55%, transparent)) center 30% / 1px 11px no-repeat,
+    repeating-linear-gradient(90deg, var(--anima-art-accent) 0 1px, transparent 1px 12px);
+  content: '';
+  height: 6px;
+  opacity: 0.3;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 22%;
+  z-index: -1;
+}
+
+[data-theme='dark'] .theme-doc-markdown > header:first-child {
+  background: linear-gradient(110deg, transparent 50%, color-mix(in srgb, var(--anima-red) 5%, transparent));
+}
+
+.theme-doc-markdown h2,
+.theme-doc-markdown h3 {
+  border-top: 1px solid var(--anima-art-rule);
+  font-weight: 650;
+  letter-spacing: 0;
+  padding-top: 0.85rem;
+  position: relative;
+}
+
+.theme-doc-markdown h2 {
+  background:
+    linear-gradient(var(--anima-line-strong), var(--anima-line-strong)) right 0.62rem / 5px 5px no-repeat,
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--anima-ink) 32%, transparent) 0 1px, transparent 1px 7px) right 0 / 3.4rem 5px no-repeat;
+}
+
+.theme-doc-markdown h2::before,
+.theme-doc-markdown h3::before {
+  content: "";
+  display: inline-block;
+  margin-right: 0.55rem;
+  vertical-align: -0.04em;
+}
+
+.theme-doc-markdown h2::before {
+  background: var(--anima-art-accent);
+  height: 0.6em;
+  width: 0.24em;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--anima-art-accent) 20%, transparent);
+}
+
+.theme-doc-markdown h3::before { background: transparent; border: 1.5px solid var(--anima-art-accent); box-shadow: none; height: 0.42em; width: 0.42em; }
+
+[data-theme='dark'] .theme-doc-markdown h3::before {
+  background: var(--anima-red);
+}
+
+.theme-doc-markdown > h1 + p {
+  border-left: 0.3rem solid var(--anima-gold);
+  background: color-mix(in srgb, var(--anima-gold) 8%, transparent);
+  padding: 0.85rem 1rem;
+}
+
+[data-theme='dark'] .theme-doc-markdown > h1 + p {
+  background: color-mix(in srgb, var(--anima-red) 10%, transparent);
+}
+
+.theme-doc-markdown p, .theme-doc-markdown li { overflow-wrap: anywhere; }
+
+/* MDX links may render with class="". Named classes keep their component styles. */
+.theme-doc-markdown a:is(:not([class]), [class=""]) {
+  color: var(--anima-interactive);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--anima-interactive) 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+.theme-doc-markdown a:is(:not([class]), [class=""]):hover {
+  color: var(--anima-interactive);
+  text-decoration-color: currentColor;
+}
+.theme-doc-markdown a:visited { text-decoration-style: dotted; }
+.theme-doc-markdown a:active { background: var(--ifm-hover-overlay); }
+
+.theme-doc-markdown img {
+  background: var(--anima-art-surface);
+  border: 1px solid var(--anima-line);
+  border-radius: var(--anima-radius);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--anima-art-accent) 6%, transparent);
+}
+
+.theme-doc-markdown blockquote {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--anima-gold) 9%, var(--anima-art-surface)), var(--anima-art-surface));
+  box-shadow: var(--anima-art-inset);
+  border-left: 3px solid var(--anima-gold);
+  border-radius: var(--anima-radius);
+  color: var(--anima-ink-soft);
+  padding: 0.8rem 1rem;
+  position: relative;
+}
+
+[data-theme='dark'] .theme-doc-markdown blockquote {
+  background: color-mix(in srgb, var(--anima-red) 8%, transparent);
+  border-left-color: var(--anima-red);
+}
+
+.theme-doc-markdown table {
+  border: 1px solid var(--anima-line);
+  border-radius: var(--anima-radius);
+  box-shadow: none;
+  border-collapse: separate;
+  border-spacing: 0;
+  display: table;
+  overflow: hidden;
+  margin-inline: auto;
+  max-width: 100%;
+  width: 100%;
+}
+
+.theme-doc-markdown table thead tr {
+  background: var(--anima-ink);
+  color: var(--anima-paper);
+}
+
+.theme-doc-markdown table th,
+.theme-doc-markdown table td {
+  border-color: var(--anima-line);
+}
+
+.theme-doc-markdown table tbody tr:nth-child(2n) {
+  background: var(--anima-art-wash);
+}
+
+.theme-doc-markdown table tbody tr {
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.theme-doc-markdown table tbody tr:hover { background: var(--ifm-hover-overlay); }
+
+[data-theme='dark'] .theme-doc-markdown table tbody tr:hover {
+  background: color-mix(in srgb, var(--anima-red) 16%, transparent);
+}
+
+.theme-doc-markdown table tbody tr td:last-child {
+  position: relative;
+}
+
+.theme-doc-markdown table tbody tr td:last-child::after {
+  background: var(--anima-interactive);
+  bottom: 0;
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 180ms ease;
+  width: 3px;
+}
+
+.theme-doc-markdown table tbody tr:hover td:last-child::after {
+  transform: scaleX(1);
+}
+
+[data-theme='dark'] .theme-doc-markdown table tbody tr td:last-child::after {
+  background: var(--anima-red);
+}
+
+@media screen and (max-width: 640px) {
+  .theme-doc-markdown h1 { font-size: clamp(1.8rem, 6vw, 2.3rem); }
+  .theme-doc-markdown > header:first-child { background: none; }
+  .theme-doc-markdown table { display: block; overflow-x: auto; }
+}

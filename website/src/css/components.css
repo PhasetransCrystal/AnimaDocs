@@ -1,0 +1,53 @@
+.alert {
+  border: 1px solid var(--anima-line);
+  border-left-width: 4px;
+  border-radius: var(--anima-radius);
+  box-shadow: var(--anima-art-inset);
+  overflow: hidden;
+  position: relative;
+}
+
+.alert .admonitionHeading {
+  font-family: var(--ifm-heading-font-family);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.alert--info {
+  --ifm-alert-background-color: color-mix(in srgb, var(--anima-blue) 10%, transparent);
+  --ifm-alert-border-color: var(--anima-blue);
+}
+
+.alert--success {
+  --ifm-alert-background-color: color-mix(in srgb, #5eaa8f 14%, transparent);
+  --ifm-alert-border-color: #5eaa8f;
+}
+
+.alert--warning {
+  --ifm-alert-foreground-color: var(--anima-ink);
+  --ifm-alert-background-color: color-mix(in srgb, var(--anima-gold) 15%, transparent);
+  --ifm-alert-background-color-highlight: var(--anima-surface-strong);
+  --ifm-alert-border-color: var(--anima-gold);
+}
+
+.alert--danger {
+  --ifm-alert-background-color: color-mix(in srgb, var(--anima-red) 13%, transparent);
+  --ifm-alert-border-color: var(--anima-red);
+}
+
+.theme-code-block,
+.prism-code {
+  border-radius: var(--anima-radius);
+}
+
+.theme-code-block {
+  position: relative;
+  border: 1px solid var(--anima-line);
+  border-left: 3px solid var(--anima-art-accent);
+  box-shadow: var(--anima-art-inset);
+}
+
+.theme-doc-markdown :not(pre) > code {
+  border: 1px solid color-mix(in srgb, var(--anima-art-accent) 15%, var(--anima-line));
+  border-radius: 3px;
+}

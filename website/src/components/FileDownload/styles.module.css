@@ -1,0 +1,44 @@
+.card {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.5rem, 2vw, 1rem);
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--anima-art-surface);
+  border: 1px solid var(--anima-line);
+  border-inline-start: 3px solid var(--anima-art-accent);
+  border-radius: var(--anima-radius);
+  color: var(--ifm-font-color-base);
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: var(--anima-interactive);
+  color: var(--anima-interactive);
+  text-decoration: none;
+}
+
+.card .preview {
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  object-fit: cover;
+  box-shadow: none;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+  color: var(--anima-interactive);
+  font-size: 0.9rem;
+  font-weight: 600;
+}

@@ -67,7 +67,7 @@ const workflowNodes: WorkflowNode[] = [
   {index: '05', key: 'prompt', title: '编码提示词', detail: 'CONDITIONING', tone: 'input'},
   {index: '06', key: 'draw', title: '图形绘制', detail: '采样器 / 出图核心', tone: 'core'},
   {index: '07', key: 'vae', title: '加载 VAE', detail: 'VAE', tone: 'resource'},
-  {index: '08', key: 'image', title: '图像编码', detail: 'VAE / 图像转换', tone: 'process'},
+  {index: '08', key: 'image', title: 'VAE 解码', detail: 'Latent → 图像', tone: 'process'},
   {index: '09', key: 'save', title: '图片保存', detail: 'OUTPUT', tone: 'output'},
 ];
 
@@ -108,7 +108,7 @@ function WorkflowBoard(): ReactNode {
         <span className={styles.edgeCopyInput}>TEXT<br />CONDITIONING</span>
         <span className={styles.edgeCopyOutput}>IMAGE<br />RESULT</span>
       </div>
-      <div className={styles.workflowGraph} role="list" aria-label="三路输入汇合到图形绘制，结合 VAE 完成图像编码后保存图片">
+      <div className={styles.workflowGraph} role="list" aria-label="三路输入汇合到图形绘制，通过 VAE 将潜空间数据解码为图像后保存">
         {workflowNodes.map((node) => (
           <div
             className={`${styles.workflowNode} ${nodePositionClasses[node.key]} ${nodeToneClasses[node.tone]}`}
@@ -178,7 +178,7 @@ function WorkflowBoard(): ReactNode {
       <div className={styles.workflowEdgeLabels}>
         <span className={styles.edgeLabelInput}><strong>文本条件</strong><small>提示词经过编码后进入绘制</small></span>
         <span className={styles.edgeLabelLine} aria-hidden="true" />
-        <span className={styles.edgeLabelOutput}><strong>图像结果</strong><small>经 VAE 转换后保存输出</small></span>
+        <span className={styles.edgeLabelOutput}><strong>图像结果</strong><small>经 VAE 解码后保存输出</small></span>
       </div>
     </div>
   );

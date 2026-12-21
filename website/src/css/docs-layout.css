@@ -1,0 +1,232 @@
+.theme-doc-sidebar-container {
+  clip-path: none;
+  border-right: 1px solid var(--anima-art-rule);
+  overflow: hidden;
+  position: relative;
+  box-shadow: inset -5px 0 0 color-mix(in srgb, var(--anima-art-accent) 3%, transparent);
+}
+
+@media screen and (min-width: 997px) {
+  /* Keep the sidebar in its own viewport while the article remains the page
+   * scroll root. Docusaurus supplies the scrollable menu; these constraints
+   * make that contract explicit after the visual overrides above. */
+  .theme-doc-sidebar-container > div[class*="sidebarViewport"] {
+    height: 100vh;
+    max-height: 100vh;
+    position: sticky;
+    top: 0;
+  }
+
+  .theme-doc-sidebar-container nav.menu {
+    height: calc(100vh - var(--ifm-navbar-height));
+    max-height: calc(100vh - var(--ifm-navbar-height));
+    overscroll-behavior: contain;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  /* Sticky descendants cannot escape an overflow-hidden ancestor. The
+   * sidebar's decorative layer is already clipped by the page root, so let
+   * the generated viewport participate in page-level sticky positioning. */
+  .theme-doc-sidebar-container {
+    overflow: visible;
+  }
+}
+
+.theme-doc-sidebar-container > * {
+  position: relative;
+  z-index: 1;
+}
+
+.theme-doc-sidebar-menu {
+  padding: 1.25rem 0.8rem;
+}
+
+.menu__link {
+  border-left: 2px solid transparent;
+  border-radius: var(--anima-radius);
+  color: var(--anima-ink-soft);
+  font-size: 0.88rem;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.menu__link:hover {
+  background: var(--ifm-hover-overlay);
+  color: var(--anima-interactive);
+}
+
+.menu__link:focus-visible {
+  background: var(--ifm-hover-overlay);
+  color: var(--anima-interactive);
+}
+
+.menu__link--active {
+  background: color-mix(in srgb, var(--anima-selected) 14%, transparent);
+  border-left-color: var(--anima-selected);
+  color: var(--anima-selected);
+  font-weight: 750;
+  position: relative;
+}
+
+/* Docusaurus uses ::after for the category disclosure arrow. */
+.menu__link--active:not(.menu__link--sublist)::after {
+  background: var(--anima-selected-marker);
+  border-radius: var(--anima-selected-marker-radius);
+  content: "";
+  height: 0.35rem;
+  position: absolute;
+  right: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0.35rem;
+}
+
+.menu__list .menu__list {
+  border-left: 1px solid var(--anima-art-rule);
+  margin-left: 0.85rem;
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  background: color-mix(in srgb, var(--anima-selected) 8%, var(--anima-art-surface));
+  box-shadow: var(--anima-art-inset), 0 1px 0 var(--anima-art-rule);
+}
+.menu__link--active:hover { background: var(--ifm-hover-overlay); }
+
+@media screen and (max-width: 996px) {
+  .theme-doc-sidebar-container {
+    border-right-width: 0;
+    border-right-style: none;
+  }
+}
+
+.theme-doc-markdown {
+  position: relative;
+  isolation: isolate;
+  max-width: min(100%, 1800px);
+}
+
+/* Keep the framework's clearfix boxes out of article spacing. */
+.theme-doc-markdown::before,
+.theme-doc-markdown::after {
+  display: none;
+}
+
+@media screen and (min-width: 997px) {
+  /* The article and right-hand TOC should use the available wide-screen
+   * canvas instead of inheriting the homepage's 2200px presentation frame. */
+  main[class*="docMainContainer"] > .container {
+    --anima-toc-width: clamp(240px, 17vw, 360px);
+    margin-inline: auto;
+    max-width: none;
+    width: calc(100% - clamp(2rem, 4vw, 5rem));
+  }
+
+  main[class*="docMainContainer"] > .container > .row > div[class*="docItemCol"] {
+    flex: 1 1 auto;
+  }
+
+  main[class*="docMainContainer"] > .container > .row > .col.col--3 {
+    flex: 0 0 var(--anima-toc-width);
+    max-width: var(--anima-toc-width);
+  }
+}
+
+/* Docusaurus marks the default document column width as !important inside
+ * its theme layer. Re-state only that contract in the same layer so the
+ * fluid wide-screen override can take effect without touching generated
+ * theme files. */
+@layer docusaurus.theme-classic {
+  @media screen and (min-width: 997px) {
+    main[class*="docMainContainer"] > .container > .row > div[class*="docItemCol"] {
+      max-width: calc(100% - var(--anima-toc-width)) !important;
+    }
+  }
+}
+
+main[class*='docMainContainer'] > .container {
+  position: relative;
+  z-index: 1;
+}
+
+.table-of-contents {
+  border-left: 1px solid var(--anima-art-rule);
+  position: relative;
+  font-size: 0.78rem;
+}
+
+.table-of-contents::before {
+  background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--anima-art-accent) 45%, transparent) 0 1px, transparent 1px 9px);
+  content: '';
+  left: -1px;
+  opacity: 0.5;
+  position: absolute;
+  top: 0.2rem;
+  bottom: 0.2rem;
+  width: 1px;
+}
+
+.table-of-contents__link {
+  position: relative;
+  border-radius: 2px;
+  transition: color 160ms ease;
+}
+
+.table-of-contents__link--active::before {
+  background: var(--anima-art-accent);
+  border-radius: var(--anima-selected-marker-radius);
+  content: '';
+  display: inline-block;
+  height: 6px;
+  margin: 0 0.45rem 0 -1px;
+  vertical-align: 1px;
+  width: 6px;
+}
+
+.table-of-contents__link--active,
+.table-of-contents__link:hover {
+  color: var(--anima-interactive);
+}
+
+.table-of-contents__link--active { font-weight: 700; }
+.table-of-contents__link:focus-visible { outline: 2px solid var(--anima-focus); outline-offset: 3px; }
+.theme-doc-toc-mobile { background: var(--anima-art-wash); border: 1px solid var(--anima-art-rule); box-shadow: none; }
+.breadcrumbs__link { font-family: var(--ifm-font-family-monospace); }
+.breadcrumbs__item--active .breadcrumbs__link { color: var(--anima-interactive); background: var(--ifm-hover-overlay); }
+
+.pagination-nav__link {
+  border-radius: var(--anima-radius);
+  background: linear-gradient(120deg, var(--anima-art-surface) 75%, var(--anima-art-wash) 75%);
+  border: 1px solid var(--anima-art-rule);
+  clip-path: none;
+  box-shadow: var(--anima-art-inset);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.pagination-nav__link:hover,
+.pagination-nav__link:focus-visible {
+  color: var(--anima-interactive);
+}
+
+.pagination-nav__link:focus-visible {
+  border-color: var(--anima-focus);
+}
+
+.pagination-nav__label { color: var(--anima-interactive); }
+.pagination-nav__link:hover { border-color: var(--anima-interactive); }
+
+.pagination-nav__sublabel {
+  color: var(--anima-ink-soft);
+  font-family: var(--ifm-font-family-monospace);
+  align-items: center;
+  display: inline-flex;
+  gap: 0.45rem;
+}
+
+.pagination-nav__sublabel::before {
+  background: var(--anima-art-accent);
+  border-radius: var(--anima-selected-marker-radius);
+  content: '';
+  height: 5px;
+  width: 5px;
+}

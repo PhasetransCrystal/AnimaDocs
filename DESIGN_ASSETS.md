@@ -51,8 +51,9 @@
 
 ### 两层颜色
 
-- Token 层：`website/src/css/custom.css` 的 `:root` 与 `[data-theme='dark']` 定义 `--anima-*`。组件和美术样式只引用 token，不写新的颜色字面量。日间 `--anima-gold` 指向 `var(--anima-ink)`，强调标记读作墨黑；夜间保留黄铜 `#c5a26b`，琥珀 `#f2b35d` 只用于悬停和键盘焦点。
-- 美术适配层：`website/src/css/art-adapters.css` 把 token 映射到导航、侧栏、标题、代码、表格、提示块等共享材质，并放置主题切换规则。
+- `website/src/css/custom.css` 按顺序引入全局样式。同目录的 `tokens.css` 定义昼夜和首页局部换色用的 `--anima-*` 变量。日间 `--anima-gold` 指向 `var(--anima-ink)`，夜间保留黄铜 `#c5a26b`，正文链接与交互反馈使用琥珀 `#f2b35d`。
+- `base.css` 管理全站基础规则，`navigation.css` 管理导航和页脚，`components.css` 管理提示块与代码。文档布局和侧栏在 `docs-layout.css`，正文排版、表格与链接在 `docs-typography.css`，网格和轨道在 `docs-art.css`。跨主题过渡集中在 `transitions.css`。
+- 首页专属转场由 `website/src/components/HomepageHeader/heroThemeSwitch.ts` 协调启动、缓存和清理。桌面与移动编排分别在 `heroSwitchDesktop.ts` 和 `heroSwitchMobile.ts`，共用时间线、几何计算、高度计和局部换色模块。
 
 ### 昼夜图版切换
 

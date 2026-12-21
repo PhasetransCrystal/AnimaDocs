@@ -1,0 +1,82 @@
+html,
+body,
+.main-wrapper {
+  background: var(--anima-paper);
+  color: var(--anima-ink);
+  min-height: 100vh;
+  position: relative;
+}
+
+/* Keep decorative layers from creating a sideways scrollbar without locking
+ * the document's vertical scroll root. */
+html {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+body {
+  overflow-x: hidden;
+  font-feature-settings: "kern" 1, "tnum" 1;
+}
+
+.main-wrapper {
+  /* Clip off-canvas decoration while leaving the document scroll root intact. */
+  overflow: clip;
+}
+
+.main-wrapper > * {
+  position: relative;
+  z-index: 1;
+}
+
+a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover,
+a:focus-visible {
+  color: var(--anima-interactive);
+}
+
+.container {
+  width: min(calc(100% - clamp(2rem, 6vw, 8rem)), var(--ifm-container-width-xl));
+}
+
+.button {
+  border-radius: var(--anima-radius);
+  font-family: var(--ifm-heading-font-family);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+@media screen and (max-width: 640px) {
+  .container {
+    width: min(100% - 1.25rem, var(--ifm-container-width-xl));
+  }
+}
+
+.theme-doc-markdown a:focus-visible,
+.navbar a:focus-visible,
+.navbar button:focus-visible,
+.footer a:focus-visible,
+.menu__link:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--anima-focus);
+  outline-offset: 3px;
+}
+
+.theme-blog-list-page article,
+.theme-blog-post-page article {
+  border-top: 1px solid var(--anima-line);
+  padding-top: 1.5rem;
+}
+
+.theme-blog-list-page article h2 a,
+.theme-blog-post-page article h1 {
+  color: var(--anima-ink);
+  font-family: var(--ifm-heading-font-family);
+  letter-spacing: 0;
+}

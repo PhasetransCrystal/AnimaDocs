@@ -2,6 +2,33 @@
 
 项目的自定义 React 组件位于 `website/src/components/`，可以直接在 MDX 文档中导入并使用。
 
+## FileDownload
+
+`FileDownload` 已通过 `website/src/theme/MDXComponents/` 全局注册。在 MDX 正文里单独写一块即可，无需导入。
+
+```mdx
+<FileDownload
+  name="工作流示例图"
+  href="img/docs/first_workflow/first_output.png"
+  imageUrl="/img/docs/first_workflow/first_output.png"
+/>
+
+<FileDownload
+  name="Anima VAE"
+  href="https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/vae/qwen_image_vae.safetensors"
+/>
+```
+
+| 属性 | 用法 |
+| --- | --- |
+| `name` | 必填，显示给读者的名字。实际保存的文件名由浏览器根据服务器响应或文件地址决定。 |
+| `href` | 必填，文件在 `website/static/` 下的相对路径或 HTTP(S) 文件直链。 |
+| `imageUrl` | 可选，预览图地址，路径规则同 `href`。图片加载失败时仍可下载。 |
+
+例如，把工作流放在 `website/static/downloads/demo.json` 后，写 `href="downloads/demo.json"` 或 `href="/downloads/demo.json"` 均可。路径相对静态资源根目录，与文章所在目录无关，部署时自动适配站点 `baseUrl`。`static/` 中的文件会公开发布。
+
+点击整行即可下载。跨域时浏览器可能忽略 `download` 属性，建议使用返回 `Content-Disposition: attachment` 的地址，例如 GitHub Releases 附件或 Hugging Face 的 `/resolve/` 链接。外站若返回预览页，会在新标签中打开，原教程保持不变。
+
 ## SortableTable
 
 `SortableTable` 位于 `website/src/components/SortableTable/`，用于展示支持排序的数据表格。

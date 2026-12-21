@@ -106,7 +106,7 @@ function HomepageHeader(): ReactNode {
                   <span>开始阅读</span>
                   <span aria-hidden="true">↗</span>
                 </Link>
-                <Link className={styles.secondaryAction} to="/docs/theory/anima">
+                <Link className={styles.secondaryAction} to="/docs/theory/generation_basics">
                   <span>查看原理</span>
                   <span aria-hidden="true">＋</span>
                 </Link>

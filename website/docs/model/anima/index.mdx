@@ -1,0 +1,140 @@
+import SortableTable from "../../../src/components/SortableTable";
+
+# Anima
+
+`Anima`是一款由CircleStoneLabs与ComfyOrg合作开发的文生图(社区常写为text2img)模型。
+其专注于动漫效果风格，对于写实照片风格的图像生成能力较弱。
+
+训练过程采用`Danbooru标签`与`自然语言`混合训练，文本编码器选用小规模LLM，这使其拥有了前代模型不具备的**低配置要求下对自然语言较强的理解能力**。
+在这里暂且略过技术细节部分，这部分可以参考[理论篇-Anima](/docs/theory/anima)内容。
+
+`Anima`授权属于非商用许可类型——这意味用户**不被允许使用该模型本身进行盈利**。不过协议指出用户可以使用模型产出的图像进行商业行为。
+可以参考[官方许可文档](https://huggingface.co/circlestone-labs/Anima#license)获取详细信息。
+
+`Anima`的参数量为20亿(2B)，这使其可以在消费级显卡上运行。同时其采用Dit架构，相比传统的Unet架构，在全局构图与文本理解能力上有所提升。
+
+## 为什么推荐Anima
+
+`Anima`相比其他开源社区的社区，具有下列优势：
+
+1. (核心优势)自然语言理解：`Anima`对自然语言的理解能力使其可能实现更精确的构图指定，同时大幅降低了提示词制作门槛；
+   没有了解过`Danbooru提示词`体系的用户也可以直接使用英文自然语言描述想要的场景。
+2. 提示词遵循度高：`Anima`的构图更稳定，对提示词内容的遵循度（如果模型理解正确的话）高。当然，有时候其实我们显然模型出一些更灵活的构图，也有办法，暂且按下不表。
+3. 配置压力低：`Anima`本身体量小于`SDXL`这类模型，对较低性能的设备更友好。
+4. 原生支持角色多：训练集截止至2025年九月，直接可以跑出的角色更多。
+5. CUI原生支持
+6. 训练集较少画师画风强化训练
+
+但同时，`Anima`相比传统模型，也有一些劣势：
+
+1. (个人认为核心劣势)`ControlNet`体系兼容能力尚且不足：`Anima`的Dit架构不能直接使用为Unet架构设计的`ControlNet`体系。具体到用户层面，一些功能可能会不适用：
+   角色动作参考(社区有lora实现路径但效果不理想)，画风转移，分区提示词(社区有其它实现路径但效果同样不理想)等。
+2. 社区生态年轻：同样由于模型比较偏新，社区的发展还不充分。社区产品较少。（至少写这篇的时候是这样的）
+3. 生图速度偏慢：Dit架构带来的运算量增加导致同分辨率下`Anima`的出图速度会变慢。
+
+所以，如果你的核心要求是“在商品级性能设备上，可以便捷地跑出构图可控，姿势或场景需要复杂表达的图片”，`Anima`是开源模型领域优选。
+
+## Anima配置需求
+
+推荐情况下，至少需要有8G独立显存，16G可用运行内存。对于低显存情况下，运存要求可能会更高。通过量化/卸载等方案也可以降低配置需求，但可能损失质量和增加时间。
+
+当然，你如果不嫌慢的话可以试试拿cpu跑，曾有一位狠人在不知情的情况下拿cpu跑了一年图。
+
+| 版本                  | 性能要求                                                         | 注释             |
+|---------------------|--------------------------------------------------------------|----------------|
+| **Anima-Base**      | 模型文件约 4.2 GB，8 GB 显存即可运行；推荐 30–50 步、CFG 3.5–5                | 标准推荐选择         |
+| **Anima-Aesthetic** | 与 Base 相同（文件体积、显存需求、采样参数一致）                                  | 效果偏欧美画风，不推荐    |
+| **Anima-Turbo**     | 与 Base 相同，但只需 8 步、CFG 1，出图速度快数倍                              | 低性能/高速情况下备选方案  |
+| **Anima2.9B**       | 模型文件约 5.84 GB，跑图时间约为标准版1.4 倍，显存占用相应更高；需 ComfyUI 0.33.1 及以上版本 | 社区拓展版，不建议初学者尝试 |
+
+:::tip[性能参照]
+附：收集了一些速度测试案例。图片按`1536*1024`分辨率计算，标准Anima-Base模型，不使用额外插件。结果仅供参考，使用寿命与软件驱动等原因都可能影响实际表现。
+
+时间不精确。带`-`表示该时间可能计入了不计算模型加载与附件加载时间，结果会略高于实际时间。
+
+N卡系：
+
+export const columns_N = [
+    {key: 'ram', label: '运行内存/G'},
+    {key: 'gc', label: '显卡型号'},
+    {key: 'vram', label: '独立显存/G'},
+    {key: 'time', label: '时间/s'},
+]
+
+export const data_N = [
+    {id: 1, ram: 32, gc: '2080Ti', vram: 11, time: '32'},
+    {id: 2, ram: 32, gc: '5070Ti', vram: 16, time: '25-'},
+    {id: 3, ram: 64, gc: '5060Ti', vram: 16, time: '23'},
+    {id: 4, ram: 32, gc: '5070Ti Laptop', vram: 12, time: '30-'}
+]
+
+<SortableTable
+    columns={columns_N}
+    data={data_N}
+    rowKey="id"
+    defaultSort={{key: "id", direction: "desc"}}
+/>
+
+:::
+
+## Anima下载
+
+Anima需要从`HuggingFace`上下载，这是一个比较常用的开源模型发布平台。链接是[https://huggingface.co/circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima)。
+
+:::tip[下载很慢？]
+`HuggingFace`有国内镜像站，能解决部分情况导致下载速度缓慢问题。将`huggingface.co`改为`huggingface.cn`即可，
+例如[https://huggingface.cn/circlestone-labs/Anima](https://huggingface.cn/circlestone-labs/Anima)
+:::
+
+点击`Files and versions`可以跳转到模型文件界面，选择`split_files`文件夹，这里面是主要需要用到的文件。
+其中`diffusion_models`里是Anima主模型，有好几款；`text_encoders`和`vae`里均只有一个文件，且均需要下载。
+
+`diffusion_models`内几个Anima的版本各有差异(点击名字可以跳转至下载界面)：
+
+| 名字                                                                                                                                              | 特性        | 注释                            |
+|-------------------------------------------------------------------------------------------------------------------------------------------------|-----------|-------------------------------|
+| [anima-base-v1.0](https://huggingface.co/circlestone-labs/Anima/blob/main/split_files/diffusion_models/anima-base-v1.0.safetensors)             | 标准版       | 最推荐使用，泛用性最佳                   |
+| [anima-turbo-v1.1](https://huggingface.co/circlestone-labs/Anima/blob/main/split_files/diffusion_models/anima-turbo-v1.2.safetensors)           | 蒸馏版v1.2   | 损失一定灵活性和质量换极高速度，备选            |
+| [anima-turbo-v1.1](https://huggingface.co/circlestone-labs/Anima/blob/main/split_files/diffusion_models/anima-turbo-v1.2b.safetensors)          | 蒸馏版v1.2b  | 相比标准1.2turbo减少了美术影响，更适配风格lora |
+| [anima-aesthetic-v1.0](https://huggingface.co/circlestone-labs/Anima/blob/main/split_files/diffusion_models/anima-aesthetic-v1.0.safetensors)   | 美学特调版     | 欧美画风，不推荐                      |
+| [anima-aesthetic-v1.0b](https://huggingface.co/circlestone-labs/Anima/blob/main/split_files/diffusion_models/anima-aesthetic-v1.0b.safetensors) | 美学特调版     | 欧美画风，不推荐                      |
+| [anima-aesthetic-v1.1](https://huggingface.co/circlestone-labs/Anima/blob/main/split_files/diffusion_models/anima-aesthetic-v1.1.safetensors)   | 美学特调版v1.1 | 欧美画风，不推荐                      |
+| [anima-preview](https://huggingface.co/circlestone-labs/Anima/blob/main/split_files/diffusion_models/anima-preview.safetensors)                 | 预览版1      | 已过时                           |
+| [anima-preview2](https://huggingface.co/circlestone-labs/Anima/blob/main/split_files/diffusion_models/anima-preview2.safetensors)               | 预览版2      | 已过时                           |
+| [anima-preview3-base](https://huggingface.co/circlestone-labs/Anima/blob/main/split_files/diffusion_models/anima-preview3-base.safetensors)     | 预览版3      | 已过时                           |
+| [anima-2.9b-preview1](https://huggingface.co/Gazingstars123/Anima-2.9B/blob/main/Anima-2.9B-preview-v1.safetensors)                             | 社区拓展版     | 社区制作，潜力较高，但不适合初学者             |
+
+<span style={{ opacity: 0.5 }}>
+*\*注：Anima-2.9b属于社区改版模型，相比base拥有更多的新角色直接支持，但结构也有变化，导致出图速度下降且使用时需要使用额外支持功能，较为麻烦，故不推荐初学者使用。后续可能会专门介绍该变体。*
+</span>
+
+以`anima-base-v1.0`为例，点击`anima-base-v1.0.safetensors`文件，进入预览页面。下面的一大堆是模型权重结构，不用管；
+点击中间`This file is stored with Xet . It is too big to display, but you can still download it.`的`download`即可开始下载。
+
+另外的`text_encoders`和`vae`内的文件同理。网页操作方式参考下图：
+
+![下载animabase](/img/docs/install/download_anima.jpg)
+
+下载完成后，本地应该有`anima-base-v1.0.safetensors` `qwen_image_vae.safetensors` `qwen_3_06b_base.safetensors`。
+现在需要将其放进cui的模型列表里才能生效。
+
+打开cui根目录，找到`ComfyUI/models`文件夹，这里就是放模型的地方，之后我们会经常用到：
+
+| 文件                          | 类型    | 放置路径                               |
+|-----------------------------|-------|------------------------------------|
+| anima-base-v1.0.safetensors | 主模型   | ./ComfyUI/models/diffusion_models/ |
+| qwen_image_vae.safetensors  | VAE   | ./ComfyUI/models/vae/              |
+| qwen_3_06b_base.safetensors | 文本编码器 | ./ComfyUI/models/text_encoders/    |
+
+### 省流
+
+下载Anima模型和所需资源：
+
+- 主模型：[https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/diffusion_models/anima-base-v1.0.safetensors](https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/diffusion_models/anima-base-v1.0.safetensors)，
+放`CUI根目录/ComfyUI/models/diffusion_models/`
+- VAE：[https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/vae/qwen_image_vae.safetensors](https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/vae/qwen_image_vae.safetensors)，
+放`CUI根目录/ComfyUI/models/vae/`
+- 文本编码器：[https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/text_encoders/qwen_3_06b_base.safetensors](https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/text_encoders/qwen_3_06b_base.safetensors)，
+放`CUI根目录/ComfyUI/models/text_encoders/`
+
+如果`HuggingFace`下载速度慢可以试试换成国内镜像，将`huggingface.co`替换为`huggingface.cn`即可。

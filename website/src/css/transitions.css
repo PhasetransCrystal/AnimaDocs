@@ -1,0 +1,105 @@
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition-duration: 0s !important; }
+}
+
+/* Day/night switch transition --------------------------------------------
+ * html.theme-transitioning is set by src/clientModules/themeTransition.ts for
+ * --anima-theme-switch-duration after data-theme flips (never under
+ * prefers-reduced-motion). clip-path (--anima-cut) cannot interpolate
+ * polygon <-> none and snaps; radii and colours ease. */
+:root { --anima-theme-switch-duration: 520ms; }
+
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition-duration: var(--anima-theme-switch-duration) !important;
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, box-shadow, border-radius !important;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Art is crossfaded as whole plates instead of easing thousands of SVG fills. */
+html.theme-transitioning [data-theme-art] *,
+html.theme-transitioning [data-theme-art] *::before,
+html.theme-transitioning [data-theme-art] *::after { transition: none !important; }
+
+/* Both plates render only inside the window: the outgoing one holds still
+ * underneath, the incoming one fades in on top, then the outgoing returns to
+ * display:none when the class is removed. */
+[data-theme-art] { isolation: isolate; }
+html.theme-transitioning [data-theme-art] [data-art-mode] { display: block !important; }
+/* Grain / vignette layers stay above both plates while they swap order. */
+html.theme-transitioning [data-theme-art] > :not([data-art-mode]),
+html.theme-transitioning [data-theme-art]::before,
+html.theme-transitioning [data-theme-art]::after { z-index: 2; }
+html.theme-transitioning[data-theme='light'] [data-theme-art] [data-art-mode='night'],
+html.theme-transitioning[data-theme='dark'] [data-theme-art] [data-art-mode='day'] { z-index: 0; }
+html.theme-transitioning[data-theme='light'] [data-theme-art] [data-art-mode='day'],
+html.theme-transitioning[data-theme='dark'] [data-theme-art] [data-art-mode='night'] {
+  animation: animaArtFadeIn var(--anima-theme-switch-duration) cubic-bezier(0.4, 0, 0.2, 1) both !important;
+  z-index: 1;
+}
+@keyframes animaArtFadeIn { from { opacity: 0; } to { opacity: 1; } }
+/* Freeze the plates' inner loops for the window. Running SVG loops (night plate
+ * especially) keep invalidating style, and Chrome then cancels and restarts every
+ * page colour transition from its midpoint, so text never finishes easing
+ * and snaps when the class is removed. The loops restart once the window ends. */
+html.theme-transitioning [data-theme-art] [data-art-mode] *,
+html.theme-transitioning [data-theme-art] [data-art-mode] *::before,
+html.theme-transitioning [data-theme-art] [data-art-mode] *::after { animation: none !important; }
+
+/* View Transitions path (primary; themeTransition.ts). The root snapshot pair
+ * is crossfaded on the compositor, so nothing on the page transitions itself.
+ * html.theme-vt covers the whole transition: the art loops hold still so the
+ * new frame is painted once instead of every animation frame. */
+html.theme-vt [data-theme-art] *,
+html.theme-vt [data-theme-art] *::before,
+html.theme-vt [data-theme-art] *::after { animation-play-state: paused !important; }
+/* Components' own hover/colour transitions would otherwise re-ease underneath
+ * the crossfade and keep the live frame repainting. */
+html.theme-vt *,
+html.theme-vt *::before,
+html.theme-vt *::after { transition: none !important; }
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--anima-theme-switch-duration);
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Keep the old frame opaque underneath so mid-fade never shows a see-through
+ * mix of both pages over the backdrop. */
+::view-transition-old(root) { animation-name: none; }
+/* The UA default blends the pair with plus-lighter (it expects old to fade out
+ * as new fades in). With old held opaque that adds the two frames together:
+ * blown-out whites and blue+red turning pink. Chrome applies plus-lighter via a
+ * UA animation, which beats a plain mix-blend-mode declaration, so the new
+ * frame gets its own opacity-only keyframes and source-over blending. */
+@keyframes animaThemeFadeIn { from { opacity: 0; } to { opacity: 1; } }
+::view-transition-new(root) { animation-name: animaThemeFadeIn; }
+::view-transition-old(root),
+::view-transition-new(root) { mix-blend-mode: normal; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+/* Hero mobile switch (heroSwitchMobile.ts): old frame held, the new frame is
+ * revealed by a WAAPI clip-path circle from the top centre. */
+html.hero-vt::view-transition-old(root),
+html.hero-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Hero desktop switch: the visible page chrome recolours in 200ms around the
+ * flip; the hero art pins its own palette so it is excluded. Kept to a short
+ * list of leaf-ish elements: transitioning `body` (inherited colour) made every
+ * frame of the 200ms restyle the whole document (~860 elements). */
+html[data-hero-switching='desktop'] :is(.navbar, .navbar__brand, .navbar__title, .navbar__link, [data-altimeter] *, header h1, header p, header a) {
+  transition:
+    color 200ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease,
+    fill 200ms ease !important;
+}
+/* Lite switch inks hero scopes locally at the clip edge (heroSwitchInk.ts
+ * inkAt); a 200ms fade there left the title dark-on-dark behind the new art,
+ * so inked scopes cut over with the edge. Only inkAt sets data-theme here. */
+html[data-hero-switching='desktop'] :is([data-hero-ink][data-theme], [data-hero-ink][data-theme] *) {
+  transition: none !important;
+}

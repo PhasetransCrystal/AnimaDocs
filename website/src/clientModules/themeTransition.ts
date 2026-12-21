@@ -14,7 +14,7 @@
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 import {getHeroSwitchHandler, heroSwitchState} from '../utils/heroSwitchHook';
 
-/** Keep in sync with --anima-theme-switch-duration in art-adapters.css. */
+/** Keep in sync with --anima-theme-switch-duration in transitions.css. */
 const DURATION_MS = 520;
 const CLASS_NAME = 'theme-transitioning';
 
